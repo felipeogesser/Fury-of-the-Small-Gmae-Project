@@ -1,4 +1,5 @@
 #include "game_settings.h"
+#include "audio.h"
 #include "engine_internal.h"
 #include "save_file.h"
 #include <SDL2/SDL.h>
@@ -22,7 +23,9 @@ typedef struct SettingDef {
 static void apply_fullscreen(int value);
 
 static const SettingDef setting_defs[SETTING_COUNT] = {
-    [SETTING_FULLSCREEN] = {1, 0, 0, 1, apply_fullscreen}
+    [SETTING_FULLSCREEN] = {1, 0, 0, 1, apply_fullscreen},
+    [SETTING_MUSIC_VOLUME] = {2, 6, 0, 10, audio_set_music_volume},
+    [SETTING_SFX_VOLUME] = {3, 7, 0, 10, audio_set_sfx_volume}
 };
 
 static int32_t values[SETTING_COUNT];
@@ -152,5 +155,11 @@ void game_settings_set(enum Setting setting, int value) {
 void game_settings_toggle(enum Setting setting) {
 
     game_settings_set(setting, game_settings_get(setting) ? 0 : 1);
+
+}
+
+void game_settings_step(enum Setting setting, int delta) {
+
+    game_settings_set(setting, game_settings_get(setting) + delta);
 
 }

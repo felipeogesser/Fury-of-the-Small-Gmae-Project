@@ -1,4 +1,5 @@
 #include "init.h"
+#include "audio.h"
 #include "baking.h"
 #include "engine.h"
 #include "engine_cleanup.h"
@@ -37,6 +38,7 @@ void init(_Bool is_ai_bypass_disabled) {
     };
     python_process_spawn(&python_config);
     create_window();
+    audio_init();
     game_settings_apply_all();
     ui_init(engine.renderer);
     data_baking_assets();
