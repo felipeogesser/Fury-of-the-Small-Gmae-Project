@@ -1,4 +1,5 @@
 #include "general_table.h"
+#include "audio.h"
 #include "general_table_internal.h"
 #include "animation.h"
 #include "animation_types.h"
@@ -694,10 +695,12 @@ static void resolve_attack(Table *tables, unsigned int i, unsigned int battalion
     damage = apply_armor(damage, target_armor);
     _Bool is_anti_large = tables->general_tables.friendly_static.is_anti_large[i];
     damage *= (is_target_large && is_anti_large) ? 1.5f : 1.0f;
-    float chance = hit_chance(meele_attack, target_meele_defense);
+    float chance = hit_chance(meele_attack + charge_bonus * is_charging, target_meele_defense);
     _Bool hit = roll_hit(chance);
 
+    audio_melee_swing();
     if (hit) *target_hp -= damage;
+    if (hit && *target_hp <= 0.0f) audio_unit_killed();
 
 }
 

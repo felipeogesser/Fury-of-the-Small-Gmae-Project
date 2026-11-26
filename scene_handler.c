@@ -1,4 +1,5 @@
 #include "scene_handler.h"
+#include "audio.h"
 #include "engine_internal.h"
 #include "game_state_internal.h"
 #include "help_overlay.h"
@@ -18,6 +19,7 @@ void scene_init(enum Scene scene) {
         engine.game->scene_state.scene = scene;
         
         scene_registry[scene].init();
+        audio_scene_entered(scene);
 
     }
 
@@ -97,6 +99,7 @@ void scene_switch(enum Scene next_scene) {
         help_overlay_close();
         scene_registry[next_scene].init();
         tutorial_scene_entered(next_scene);
+        audio_scene_entered(next_scene);
 
         float dt = engine.game->delta;
         scene_registry[next_scene].update(dt);

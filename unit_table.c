@@ -1,4 +1,5 @@
 #include "unit_table.h"
+#include "audio.h"
 #include "unit_table_internal.h"
 #include "unit_types.h"
 #include "animation.h"
@@ -465,7 +466,7 @@ static void resolve_attack(Table *tables, unsigned int battalion_count, unsigned
         damage = apply_armor(damage, target_armor);
         _Bool is_anti_large = tables->battalion_tables.friendly_static.is_anti_large[i / battalion_size];
         damage *= (is_target_large && is_anti_large) ? 1.5f : 1.0f;
-        float chance = hit_chance(meele_attack, target_meele_defense);
+        float chance = hit_chance(meele_attack + charge_bonus * is_charging, target_meele_defense);
 
         // a battalion flanking its ordered target hits that target's soldiers harder
         const unsigned int battalion_idx = i / battalion_size;
@@ -479,7 +480,9 @@ static void resolve_attack(Table *tables, unsigned int battalion_count, unsigned
 
         _Bool hit = roll_hit(chance);
 
+        audio_melee_swing();
         if (hit) *target_hp -= damage;
+        if (hit && *target_hp <= 0.0f) audio_unit_killed();
 
     }
 

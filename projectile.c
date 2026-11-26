@@ -1,4 +1,5 @@
 #include "projectile.h"
+#include "audio.h"
 #include "projectile_internal.h"
 #include "rng.h"
 #include "battalion_table_internal.h"
@@ -224,7 +225,9 @@ static void resolve_impact(const Projectile *projectile, Table *victims, unsigne
     if (is_shielded && faces_arrow && roll_hit(ARROW_SHIELD_BLOCK)) return;
 
     armor = (projectile->is_armor_piercing) ? armor / 2 : armor;
+    const _Bool was_alive = *hp > 0.0f;
     *hp -= apply_armor(projectile->damage * ARROW_DAMAGE_MULTIPLIER, armor);
+    if (was_alive && *hp <= 0.0f) audio_unit_killed();
 
 }
 
