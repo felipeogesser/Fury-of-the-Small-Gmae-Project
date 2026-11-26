@@ -698,9 +698,8 @@ static void resolve_attack(Table *tables, unsigned int i, unsigned int battalion
     float chance = hit_chance(meele_attack + charge_bonus * is_charging, target_meele_defense);
     _Bool hit = roll_hit(chance);
 
-    audio_melee_swing();
+    audio_battle_engaged();
     if (hit) *target_hp -= damage;
-    if (hit && *target_hp <= 0.0f) audio_unit_killed();
 
 }
 

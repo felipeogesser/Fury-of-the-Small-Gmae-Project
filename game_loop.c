@@ -1,4 +1,6 @@
 #include "game_loop.h"
+#include "audio.h"
+#include "battle_countdown.h"
 #include "battle_controls.h"
 #include "battle_step.h"
 #include "battlefield.h"
@@ -6,6 +8,7 @@
 #include "engine_internal.h"
 #include "game_clock.h"
 #include "game_state_internal.h"
+#include "launch_splash.h"
 #include "peripherals.h"
 #include "python_process.h"
 #include "run.h"
@@ -25,6 +28,7 @@ void game_loop(void) {
     if (is_ai_training) {
         scene_init(BATTLEPLAN);
     } else {
+        launch_splash_run();
         scene_init(MAIN_MENU);
     }
 
@@ -35,6 +39,7 @@ void game_loop(void) {
     while (*window_running && !engine_cleanup_shutdown_requested()) {
 
         float dt = game_clock_advance();
+        audio_update();
         game->delta = (engine.is_ai_bypass_disabled) ? dt : BATTLE_TICK_DT;
         switch(game->scene_state.scene) {
 
@@ -64,7 +69,9 @@ void game_loop(void) {
                 process_peripherals(window_running);
 
                 game->delta = BATTLE_TICK_DT;
-                const float time_scale = tutorial_holds_battle() ? 0.0f : battle_controls_time_scale();
+                const _Bool is_battle_held = tutorial_holds_battle() || battle_countdown_holds(dt);
+                const float time_scale = is_battle_held ? 0.0f : battle_controls_time_scale();
+                audio_battle_paused(time_scale == 0.0f);
                 battle_step_accumulate(dt * time_scale, engine.is_ai_bypass_disabled);
 
                 while (battle_step_tick_due() && game->scene_state.scene == BATTLEFIELD) {
@@ -89,6 +96,7 @@ void game_loop(void) {
                             scene_switch(BATTLEPLAN);
                         } else {
                             const enum EpisodeResult result = shared_memory_control_episode_result(shared_memory_control_base_ptr);
+                            audio_battle_ended(result == EPISODE_PLAYER_WON);
                             if (!tutorial_record_battle(result)) run_record_result(result);
                             scene_switch(STAGE_MAP);
                         }

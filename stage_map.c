@@ -1,4 +1,5 @@
 #include "stage_map.h"
+#include "audio.h"
 #include "inventory_panel.h"
 #include "loot_reveal.h"
 #include "run.h"
@@ -110,7 +111,10 @@ void stage_map_input(SDL_Event *e) {
     if (e->type == SDL_MOUSEBUTTONUP && e->button.button == SDL_BUTTON_LEFT) {
         const _Bool was_pressed = is_current_pressed;
         is_current_pressed = false;
-        if (was_pressed && point_in(e->button.x, e->button.y, current)) scene_switch(BATTLEPLAN);
+        if (was_pressed && point_in(e->button.x, e->button.y, current)) {
+            audio_play(SOUND_BUTTON);
+            scene_switch(BATTLEPLAN);
+        }
         return;
     }
 

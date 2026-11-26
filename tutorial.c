@@ -1,4 +1,5 @@
 #include "tutorial.h"
+#include "audio.h"
 #include "battlefield_hud.h"
 #include "battle_controls.h"
 #include "battleplan.h"
@@ -191,7 +192,9 @@ static void press(const TutorialStep *step, const TutorialDialogView *view, int 
         tutorial_dialog_layout(view, &layout);
         const SDL_Point point = {x, y};
         for (unsigned int i = 0; i < view->choice_count; i++) {
-            if (SDL_PointInRect(&point, &layout.choices[i])) choose(step, i);
+            if (!SDL_PointInRect(&point, &layout.choices[i])) continue;
+            audio_play(SOUND_BUTTON);
+            choose(step, i);
         }
         return;
     }
