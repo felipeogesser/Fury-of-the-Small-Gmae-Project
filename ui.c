@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "audio.h"
 #include "window_settings.h"
 #include <SDL2/SDL_ttf.h>
 #include <math.h>
@@ -181,7 +182,9 @@ _Bool ui_button_event(UiButton *button, const SDL_Event *event) {
     if (event->type == SDL_MOUSEBUTTONUP && event->button.button == SDL_BUTTON_LEFT) {
         _Bool was_pressed = button->is_pressed;
         button->is_pressed = false;
-        return was_pressed && point_in_rect(event->button.x, event->button.y, button->rect);
+        const _Bool is_clicked = was_pressed && point_in_rect(event->button.x, event->button.y, button->rect);
+        if (is_clicked) audio_play(SOUND_BUTTON);
+        return is_clicked;
     }
 
     return false;

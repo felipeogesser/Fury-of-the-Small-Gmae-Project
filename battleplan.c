@@ -1,4 +1,6 @@
 #include "battleplan.h"
+#include "audio.h"
+#include "battle_launch.h"
 #include "battleplan_internal.h"
 #include "battleplan_battlefield_handoff.h"
 #include "animation.h"
@@ -285,6 +287,8 @@ void battleplan_init(void) {
 
 void battleplan_input(SDL_Event *e) {
 
+    if (battle_launch_is_active()) return;
+
     if (battleplan_inspect_input(e)) return;
 
     if (e->button.x != 0 && e->button.y != 0) {
@@ -326,10 +330,18 @@ void battleplan_update(float dt) {
 
     }
 
+    if (battle_launch_is_active()) {
+
+        if (battle_launch_advance(dt)) start_battle();
+        return;
+
+    }
+
     if (button_main_menu_clicked && is_exit_locked) button_main_menu_clicked = false;
 
     if (button_main_menu_clicked) {
 
+        audio_play(SOUND_BUTTON);
         scene_switch(STAGE_MAP);
         return;
 
@@ -340,10 +352,11 @@ void battleplan_update(float dt) {
         button_init_battle_clicked = false;
 
         if (grid_is_empty() == false && grids_has_same_general_count() == true) {
-            start_battle();
+            battle_launch_begin();
             return;
         }
 
+        audio_play(SOUND_BUTTON);
         count_shake_time = COUNT_SHAKE_DURATION;
         count_notice_time = COUNT_NOTICE_DURATION;
 
@@ -393,6 +406,7 @@ void battleplan_update(float dt) {
 void battleplan_render(void) {
 
     if (battleplan_message == NULL) return;
+    if (battle_launch_is_loading()) return;
 
     SDL_Renderer *renderer = engine.renderer;
 
@@ -511,6 +525,7 @@ static void booleans_init(void) {
     button_main_menu_clicked = false;
     button_init_battle_clicked = false;
     auto_start_battle_pending = false;
+    battle_launch_cancel();
     
 }
 

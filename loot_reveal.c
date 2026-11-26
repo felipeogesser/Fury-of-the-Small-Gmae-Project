@@ -1,4 +1,5 @@
 #include "loot_reveal.h"
+#include "audio.h"
 #include "general_card.h"
 #include "loot.h"
 #include "spreadsheet.h"
@@ -134,6 +135,7 @@ _Bool loot_reveal_input(const SDL_Event *e) {
     if (e->type == SDL_MOUSEBUTTONUP && e->button.button == SDL_BUTTON_LEFT) {
         const int released = choice_at(e->button.x, e->button.y);
         if (released != NO_CHOICE && released == state.pressed) {
+            audio_play(SOUND_BUTTON);
             if (released == state.selected && e->button.clicks >= 2) take_selected();
             else select_choice(released);
         }

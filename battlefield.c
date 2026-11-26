@@ -1,4 +1,5 @@
 #include "battlefield.h"
+#include "battle_countdown.h"
 #include "battlefield_internal.h"
 #include "battlefield_grid.h"
 #include "battlefield_grid_internal.h"
@@ -135,6 +136,7 @@ void battlefield_init(void) {
     battlefield.tick = 0;
     battlefield_hud_reset(battalion_count, battalion_size);
     battle_controls_reset();
+    battle_countdown_reset();
     projectile_reset();
 
     set_table_shared_memory_span(battalion_table_span_base_ptr, &battlefield.player_tables, battalion_count);
@@ -328,6 +330,7 @@ void battlefield_render(void) {
 
     battlefield_hud_render(&battlefield.player_tables, &battlefield.enemy_tables);
     battle_controls_render();
+    battle_countdown_render();
 
     /*Battalion *battalions = armies->army->battalions;
     unsigned int unit_count = battalions->unit_count;

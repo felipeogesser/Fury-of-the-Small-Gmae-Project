@@ -1,4 +1,5 @@
 #include "load_menu.h"
+#include "audio.h"
 #include "engine_internal.h"
 #include "run.h"
 #include "save.h"
@@ -204,6 +205,7 @@ static void list_input(const SDL_Event *e) {
         menu.pressed = (LoadTarget){LOAD_TARGET_NONE, 0};
         if (pressed.kind == LOAD_TARGET_NONE || pressed.kind != released.kind || pressed.index != released.index) return;
 
+        audio_play(SOUND_BUTTON);
         menu.notice = NULL;
         if (pressed.kind == LOAD_TARGET_LOAD) {
             open_run(pressed.index);
