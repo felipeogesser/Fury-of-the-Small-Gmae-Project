@@ -37,7 +37,7 @@ static const SoundDef sound_defs[SOUND_COUNT] = {
     [SOUND_BATTLE_CALL]  = {"dragon-studio-sword-slice-393847.mp3", 1.0f},
     [SOUND_BATTLE_START] = {"freesound_community-f-battle-horn-41746.mp3", 1.0f},
     [SOUND_VICTORY]      = {"freesound_community-medieval-fanfare-6826.mp3", 1.0f},
-    [SOUND_DEFEAT]       = {"u_l5xum8z250-losing-horn-313723.mp3", 1.0f}
+    [SOUND_DEFEAT]       = {"MNT_HV_brass_fx_war_horn_villain_black_hole_dark_A.wav", 1.0f}
 };
 
 static const MusicDef music_defs[MUSIC_COUNT] = {
