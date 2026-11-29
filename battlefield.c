@@ -1,4 +1,6 @@
 #include "battlefield.h"
+#include "formed_line.h"
+#include "cavalry_impact.h"
 #include "battle_countdown.h"
 #include "battlefield_internal.h"
 #include "battlefield_grid.h"
@@ -143,6 +145,8 @@ void battlefield_init(void) {
     shared_memory_control_set_map(shared_memory_control_base_ptr, engine.map);
     shared_memory_control_set_timing(shared_memory_control_base_ptr, BATTLE_TICK_DT, BATTLE_TICKS_PER_DECISION, BATTLE_MAX_TICKS);
     battle_step_reset();
+    formed_line_reset();
+    cavalry_impact_reset();
     shared_memory_control_begin_battle(shared_memory_control_base_ptr, battalion_count);
     rng_begin_battle(shared_memory_control_episode_index(shared_memory_control_base_ptr));
     
@@ -415,6 +419,8 @@ void battlefield_apply_orders(void) {
 
     order_buffer_apply(&order_buffer_base_ptr->army[ORDER_BUFFER_PLAYER], &battlefield.player_tables, battalion_count, engine.map);
     order_buffer_apply(&order_buffer_base_ptr->army[ORDER_BUFFER_ENEMY], &battlefield.enemy_tables, battalion_count, engine.map);
+    cavalry_impact_hold_orders(&battlefield.player_tables, battalion_count);
+    cavalry_impact_hold_orders(&battlefield.enemy_tables, battalion_count);
 
 }
 

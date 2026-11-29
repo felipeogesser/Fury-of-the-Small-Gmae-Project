@@ -1,4 +1,8 @@
 #include "unit_table.h"
+#include "cavalry_impact.h"
+#include "archer_power.h"
+#include "archer_aim.h"
+#include "unit_facing.h"
 #include "audio.h"
 #include "unit_table_internal.h"
 #include "unit_types.h"
@@ -305,7 +309,7 @@ void unit_table_update(Table *tables, const Map *map, unsigned int battalion_cou
 
     if(1)resolve_attack(tables, battalion_count, battalion_size, side, dt);
     if(1)update_position(tables, map, battalion_count, battalion_size, unit_count, side);
-    if(1)update_direction(tables, unit_count);
+    if (!unit_facing_update(tables, unit_count, battalion_size)) update_direction(tables, unit_count);
     if(1)animation_table_update(tables, unit_count, battalion_size);
     update_alpha(tables, unit_count, battalion_size, dt);
 
@@ -453,6 +457,7 @@ static void resolve_attack(Table *tables, unsigned int battalion_count, unsigned
 
         if (target_hp == NULL || *target_hp <= 0.0f) continue;
 
+        if (cavalry_impact_holds_fire(tables, i / battalion_size) && !tables->unit_tables.friendly_dynamic.is_charging[i]) continue;
         float attack_speed = tables->battalion_tables.friendly_static.attack_speed[i / battalion_size];
         tables->unit_tables.friendly_dynamic.attack_timer[i] = (is_ranged) ? ARCHER_MELEE_SWING : attack_speed;
 
@@ -519,6 +524,7 @@ static _Bool aim_ranged_attack(Table *tables, unsigned int i, unsigned int batta
             }
         }
 
+        if (target_type == TARGET_UNIT) target_idx = archer_aim_spread(tables, x, y, range, target_idx, battalion_size);
         tables->unit_tables.friendly_dynamic.target_type[i] = target_type;
         tables->unit_tables.friendly_dynamic.target_idx[i] = target_idx;
 
@@ -560,7 +566,7 @@ static void fire_arrow(Table *tables, unsigned int i, unsigned int battalion_siz
         .side = side,
         .x = tables->unit_tables.friendly_dynamic.x[i],
         .y = tables->unit_tables.friendly_dynamic.y[i],
-        .damage = tables->battalion_tables.friendly_dynamic.strength[b],
+        .damage = archer_arrow_damage(tables->battalion_tables.friendly_dynamic.strength[b]),
         .is_armor_piercing = tables->battalion_tables.friendly_static.is_armor_piercing[b]
     };
 
@@ -570,6 +576,7 @@ static void fire_arrow(Table *tables, unsigned int i, unsigned int battalion_siz
         launch.target_y = tables->unit_tables.enemy_dynamic.y[target_idx];
         launch.target_vec_x = tables->unit_tables.enemy_dynamic.vec_x[target_idx];
         launch.target_vec_y = tables->unit_tables.enemy_dynamic.vec_y[target_idx];
+        archer_lead(tables, target_idx, battalion_size, &launch.target_vec_x, &launch.target_vec_y);
 
     } else if (target_type == TARGET_GENERAL) {
 
@@ -584,7 +591,7 @@ static void fire_arrow(Table *tables, unsigned int i, unsigned int battalion_siz
 
     }
 
-    tables->unit_tables.friendly_dynamic.attack_timer[i] = tables->battalion_tables.friendly_static.attack_speed[b];
+    tables->unit_tables.friendly_dynamic.attack_timer[i] = archer_reload(tables->battalion_tables.friendly_static.attack_speed[b]);
     projectile_launch(&launch, dt);
 
 }
@@ -725,10 +732,12 @@ static void update_position(Table *tables, const Map *map, unsigned int battalio
 
     steer_around_friends(tables, battalion_count, battalion_size);
 
+    cavalry_impact_crawl(tables, battalion_count, battalion_size);
     move_units_by_vec(tables, unit_count, battalion_size, CATCH_UP);
 
     resolve_collisions_by_battalion(x, y, is_present, battalion_count, battalion_size, MIN_DIST, PASSES);
     resolve_collisions_with_enemy(tables, battalion_count, battalion_size, ENEMY_MIN_DIST, ENEMY_PASSES);
+    cavalry_impact_step(tables, battalion_count, battalion_size);
 
     apply_map_bounds(tables, map, unit_count, battalion_size, UNIT_WIDTH, UNIT_HEIGHT);
 
