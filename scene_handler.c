@@ -1,5 +1,6 @@
 #include "scene_handler.h"
 #include "audio.h"
+#include "battle_launch.h"
 #include "engine_internal.h"
 #include "game_state_internal.h"
 #include "help_overlay.h"
@@ -69,6 +70,7 @@ void scene_render(void) {
 
         if (has_help_overlay(current_scene)) help_overlay_render();
         tutorial_render(current_scene);
+        battle_launch_render();
 
         SDL_RenderPresent(renderer);
 

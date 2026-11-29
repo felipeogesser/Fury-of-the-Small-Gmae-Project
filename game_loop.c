@@ -1,6 +1,7 @@
 #include "game_loop.h"
 #include "audio.h"
 #include "battle_countdown.h"
+#include "battle_launch.h"
 #include "battle_controls.h"
 #include "battle_step.h"
 #include "battlefield.h"
@@ -69,7 +70,7 @@ void game_loop(void) {
                 process_peripherals(window_running);
 
                 game->delta = BATTLE_TICK_DT;
-                const _Bool is_battle_held = tutorial_holds_battle() || battle_countdown_holds(dt);
+                const _Bool is_battle_held = tutorial_holds_battle() || battle_launch_is_active() || battle_countdown_holds(dt);
                 const float time_scale = is_battle_held ? 0.0f : battle_controls_time_scale();
                 audio_battle_paused(time_scale == 0.0f);
                 battle_step_accumulate(dt * time_scale, engine.is_ai_bypass_disabled);

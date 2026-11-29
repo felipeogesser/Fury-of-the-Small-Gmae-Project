@@ -332,7 +332,7 @@ void battleplan_update(float dt) {
 
     if (battle_launch_is_active()) {
 
-        if (battle_launch_advance(dt)) start_battle();
+        if (battle_launch_advance()) start_battle();
         return;
 
     }
