@@ -12,7 +12,7 @@ const Spreadsheet spreadsheet = {
 
             .morale = 110,
             .fatigue = 90,
-            .hp = 10000,
+            .hp = 13000,
             .speed = 170,
             .meele_attack = 42,
             .meele_defense = 38,
@@ -29,7 +29,7 @@ const Spreadsheet spreadsheet = {
             .is_ranged = 0,
             .is_large = 0,
             .is_armor_piercing = 0,
-            .is_anti_large = 0
+            .is_anti_large = 1
         },
         [CAVALRY] = {
             .battalion_type = CAVALRY,
@@ -37,14 +37,14 @@ const Spreadsheet spreadsheet = {
 
             .morale = 100,
             .fatigue = 100,
-            .hp = 8500,
+            .hp = 6500,
             .speed = 380,
-            .meele_attack = 34,
-            .meele_defense = 22,
-            .strength = 30,
+            .meele_attack = 20,
+            .meele_defense = 12,
+            .strength = 34,
             .range = 35,
-            .charge_bonus = 55,
-            .armor = 45,
+            .charge_bonus = 50,
+            .armor = 15,
             .attack_speed = 1,
 
             .formation_x = 5,
@@ -62,9 +62,9 @@ const Spreadsheet spreadsheet = {
 
             .morale = 100,
             .fatigue = 100,
-            .hp = 9000,
+            .hp = 11700,
             .speed = 190,
-            .meele_attack = 28,
+            .meele_attack = 40,
             .meele_defense = 42,
             .strength = 28,
             .range = 35,
@@ -79,7 +79,7 @@ const Spreadsheet spreadsheet = {
             .is_ranged = 0,
             .is_large = 0,
             .is_armor_piercing = 0,
-            .is_anti_large = 1
+            .is_anti_large = 0
         },
         [SWORDSMEN] = {
             .battalion_type = SWORDSMEN,
@@ -87,7 +87,7 @@ const Spreadsheet spreadsheet = {
 
             .morale = 95,
             .fatigue = 100,
-            .hp = 8000,
+            .hp = 10400,
             .speed = 210,
             .meele_attack = 38,
             .meele_defense = 28,
@@ -95,7 +95,7 @@ const Spreadsheet spreadsheet = {
             .range = 30,
             .charge_bonus = 12,
             .armor = 25,
-            .attack_speed = 1,
+            .attack_speed = 0.8f,
 
             .formation_x = 5,
             .formation_y = 10,
@@ -112,14 +112,14 @@ const Spreadsheet spreadsheet = {
 
             .morale = 85,
             .fatigue = 100,
-            .hp = 6000,
+            .hp = 4500,
             .speed = 200,
             .meele_attack = 18,
-            .meele_defense = 16,
+            .meele_defense = 10,
             .strength = 16,        // arrow damage, and melee damage when cornered
-            .range = 600,          // bow range
+            .range = 1200,         // bow range
             .charge_bonus = 0,
-            .armor = 15,
+            .armor = 8,
             .attack_speed = 4.0f,  // seconds to reload
 
             .formation_x = 5,
@@ -153,7 +153,7 @@ const Spreadsheet spreadsheet = {
                 .is_ranged = 0,
                 .is_large = 0,
                 .is_armor_piercing = 0,
-                .is_anti_large = 1
+                .is_anti_large = 0
 
         },
         [GENERAL_SWORDSMEN] = {
@@ -197,7 +197,7 @@ const Spreadsheet spreadsheet = {
                 .is_ranged = 0,
                 .is_large = 0,
                 .is_armor_piercing = 0,
-                .is_anti_large = 0
+                .is_anti_large = 1
 
         },
         [GENERAL_CAVALRY] = {
