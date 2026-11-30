@@ -1,4 +1,7 @@
 #include "formation.h"
+#include "cavalry_charge.h"
+#include "steady_facing.h"
+#include "melee_wheel.h"
 #include "direction_types.h"
 #include "table_internal.h"
 #include <limits.h>
@@ -88,6 +91,7 @@ void formation_update(Table *tables,
 
     for (unsigned int b = 0; b < battalion_count; b++) {
         if (is_headless[b]) continue;   /* steer_headless_units handles those */
+        if (is_cavalry_collapsed(tables, b, battalion_size)) continue;
 
         unsigned int ranks = formation_x[b];
         unsigned int files = formation_y[b];
@@ -109,7 +113,9 @@ void formation_update(Table *tables,
         //float direction = direction_from_vec(general_vec_x[b], general_vec_y[b],
         //                             general_direction[b] == LEFT ? 2.0f : 0.0f);
         float general_step = sqrtf(general_vec_x[b] * general_vec_x[b] + general_vec_y[b] * general_vec_y[b]);
-        if (general_step > speed[b] * FACING_MIN_STEP_FRACTION) {
+        float facing_x = 0.0f, facing_y = 0.0f;
+        direction_to_forward(general_facing[b], &facing_x, &facing_y);
+        if (general_step > speed[b] * FACING_MIN_STEP_FRACTION && !steady_facing_keeps(tables, b, general_x[b], general_y[b], facing_x, facing_y, general_vec_x[b], general_vec_y[b])) {
             float desired = direction_from_vec(general_vec_x[b], general_vec_y[b], general_facing[b]);
             general_facing[b] = turn_toward(general_facing[b], desired, turn_rate);
         } else if (tables->battalion_order.type[b] == ORDER_HOLD &&
@@ -121,6 +127,10 @@ void formation_update(Table *tables,
                 float desired = direction_from_vec(face_x, face_y, general_facing[b]);
                 general_facing[b] = turn_toward(general_facing[b], desired, turn_rate);
             }
+        }
+        float wheel_x = 0.0f, wheel_y = 0.0f, wheel_rate = 0.0f;
+        if (melee_wheel_toward(tables, b, battalion_size, general_x[b], general_y[b], &wheel_x, &wheel_y, &wheel_rate)) {
+            general_facing[b] = turn_toward(general_facing[b], direction_from_vec(wheel_x, wheel_y, general_facing[b]), wheel_rate);
         }
         float direction = general_facing[b];
         unsigned int to_place = min_uint(count_in_formation(is_unit_present,
@@ -186,7 +196,7 @@ void formation_update(Table *tables,
                     }
                     float leash_x = target_x - slot_x;
                     float leash_y = target_y - slot_y;
-                    clamp_length(&leash_x, &leash_y, ENGAGE_LEASH);
+                    clamp_length(&leash_x, &leash_y, melee_wheel_leash(ENGAGE_LEASH));
                     steer_arrive(unit_x[idx], unit_y[idx], slot_x + leash_x, slot_y + leash_y, max_step,
                                  &unit_vx[idx], &unit_vy[idx]);
                     steer_separation(unit_x, unit_y, is_unit_present, idx, battalion_size, unit_count,
@@ -222,7 +232,7 @@ _Bool is_unit_going_for_target(const Table *tables, unsigned int idx, unsigned i
     _Bool is_headless = tables->battalion_tables.friendly_dynamic.is_headless[b];
     _Bool is_attacking = tables->battalion_order.type[b] == ORDER_ATTACK;
     _Bool is_running = (movement_state == RUNNING) | (movement_state == CHARGING) | (movement_state == FIGHTING);
-    if (!is_headless && !(is_attacking && is_running)) return 0;
+    if (!is_headless && !(is_attacking && is_running) && !melee_wheel_joins(tables, idx, battalion_size)) return 0;
 
     unsigned int target_idx = tables->unit_tables.friendly_dynamic.target_idx[idx];
     enum TargetType target_type = tables->unit_tables.friendly_dynamic.target_type[idx];
@@ -400,7 +410,7 @@ static _Bool unit_target_position(const Table *tables, unsigned int idx, float *
 }
 
 static _Bool is_target_within_leash(const Table *tables, unsigned int b, float slot_x, float slot_y, float target_x, float target_y) {
-    float reach = tables->battalion_tables.friendly_static.range[b] + ENGAGE_LEASH;
+    float reach = tables->battalion_tables.friendly_static.range[b] + melee_wheel_leash(ENGAGE_LEASH);
     float dx = target_x - slot_x;
     float dy = target_y - slot_y;
     return dx * dx + dy * dy <= reach * reach;

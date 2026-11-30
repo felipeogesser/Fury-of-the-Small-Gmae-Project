@@ -447,7 +447,7 @@ static void render_detail(const Table *tables, enum HudSide side, unsigned int i
     if (bs->is_anti_large[index]) stat_sheet_chip(&sheet, "Anti large", ui_color_text);
     if (bd->is_charging[index]) stat_sheet_chip(&sheet, "Charging", ui_color_accent);
     if (bd->is_engaged[index]) stat_sheet_chip(&sheet, "Engaged", ui_color_danger);
-    if (bd->is_bracing[index]) stat_sheet_chip(&sheet, "Bracing", ui_color_accent);
+    if (bd->is_bracing[index]) stat_sheet_chip(&sheet, "Formed", ui_color_accent);
     if (bd->is_headless[index]) stat_sheet_chip(&sheet, "Leaderless", ui_color_danger);
 
     stat_sheet_render(&sheet, HUD_MARGIN, HUD_DETAIL_TOP);
