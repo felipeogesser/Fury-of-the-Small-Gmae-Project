@@ -1,6 +1,7 @@
 #include "projectile.h"
 #include "projectile_internal.h"
 #include "rng.h"
+#include "archer_power.h"
 #include "battalion_table_internal.h"
 #include "camera.h"
 #include "combat.h"
@@ -49,12 +50,12 @@ void projectile_launch(const ProjectileLaunch *launch, float dt) {
     float distance = sqrtf(dx * dx + dy * dy);
 
     // aim where the target will be when the arrow comes down
-    float flight_time = fmaxf(distance / ARROW_SPEED, ARROW_MIN_FLIGHT);
+    float flight_time = fmaxf(distance / archer_arrow_speed(ARROW_SPEED), ARROW_MIN_FLIGHT);
     float flight_ticks = (dt > 0.0f) ? flight_time / dt : 0.0f;
     float aim_x = launch->target_x + launch->target_vec_x * flight_ticks;
     float aim_y = launch->target_y + launch->target_vec_y * flight_ticks;
 
-    float scatter = distance * ARROW_SCATTER;
+    float scatter = distance * archer_arrow_scatter(ARROW_SCATTER);
     aim_x += scatter * random_spread();
     aim_y += scatter * random_spread();
 
@@ -69,7 +70,7 @@ void projectile_launch(const ProjectileLaunch *launch, float dt) {
     projectile->aim_x = aim_x;
     projectile->aim_y = aim_y;
     projectile->elapsed = 0.0f;
-    projectile->flight_time = fmaxf(distance / ARROW_SPEED, ARROW_MIN_FLIGHT);
+    projectile->flight_time = fmaxf(distance / archer_arrow_speed(ARROW_SPEED), ARROW_MIN_FLIGHT);
     projectile->damage = launch->damage;
     projectile->is_armor_piercing = launch->is_armor_piercing;
 
