@@ -9,6 +9,8 @@
 #include "ai_order_internal.h"
 #include "aos_soa_transformer.h"
 #include "fatigue.h"
+#include "formed_line.h"
+#include "archer_aim.h"
 #include "fatigue_internal.h"
 #include "field_entry.h"
 #include "field_entry_internal.h"
@@ -350,6 +352,7 @@ void battalion_table_update(const Spreadsheet *spreadsheet, Table *tables, signe
         position_update(tables, x, y, i, battalion_size);
 
         update_stats(spreadsheet, tables, i);
+        formed_line_update(tables, i, dt);
 
         is_present = check_if_battalion_is_present(tables, i); // Again...
         tables->battalion_tables.friendly_dynamic.is_present[i] = is_present;
@@ -472,7 +475,9 @@ _Bool is_ranged_battalion_in_position(const Table *tables, unsigned int i, unsig
     const float dx = tables->battalion_tables.enemy_dynamic.x[ordered_battalion_idx] - tables->battalion_tables.friendly_dynamic.x[i];
     const float dy = tables->battalion_tables.enemy_dynamic.y[ordered_battalion_idx] - tables->battalion_tables.friendly_dynamic.y[i];
     const float stop = tables->battalion_tables.friendly_static.range[i] * RANGED_STOP_FRACTION;
-    if (dx * dx + dy * dy <= stop * stop) return true;
+    _Bool decided = false;
+    archer_reach_ready(1, 0, 0.0f, 0.0f, &decided);
+    if (!decided && dx * dx + dy * dy <= stop * stop) return true;
 
     unsigned int present = 0;
     unsigned int shooting = 0;
@@ -484,6 +489,7 @@ _Bool is_ranged_battalion_in_position(const Table *tables, unsigned int i, unsig
         if (tables->unit_tables.friendly_dynamic.is_engaged[idx] && tables->unit_tables.friendly_dynamic.is_target_in_range[idx]) shooting++;
 
     }
+    if (decided) return archer_reach_ready(present, shooting, dx * dx + dy * dy, tables->battalion_tables.friendly_static.range[i], &decided);
     return present > 0 && (float)shooting >= (float)present * RANGED_HOLD_SHARE;
 
     #undef RANGED_HOLD_SHARE
