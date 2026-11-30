@@ -22,6 +22,12 @@ APPROACH_RIGHT = 2
 APPROACH_REAR = 3
 APPROACH_COUNT = 4
 
+# army stance the commander picks; the formation carries it out
+STANCE_HOLD = 0
+STANCE_ADVANCE = 1
+STANCE_ENGAGE = 2
+STANCE_COUNT = 3
+
 # C order types (ai_order_types.h)
 ORDER_HOLD = 0
 ORDER_MOVE = 1
@@ -74,6 +80,12 @@ class RewardConfig:
     flank_attack: float = 0.003 # per decision spent hitting a side (x1) or the rear (x2)
     flank_exposed: float = 0.002 # per decision an own battalion is hit in a side (x1) or the rear (x2)
     isolation: float = 0.001 # per decision a non-cavalry battalion stands far from every friend
+    matchup: float = 0.01
+    cavalry_archers: float = 0.01
+    cavalry_approach: float = 0.0
+    cavalry_flank: float = 0.004
+    cavalry_frontal: float = 0.0
+    cavalry_crowding: float = 0.0
     isolation_radii: float = 6.0 # footprint radii to the nearest friend before isolation counts
     anneal_updates: int = 3000
     floor: float = 0.5
@@ -82,28 +94,38 @@ class RewardConfig:
 @dataclass
 class OpponentConfig:
     # chance per battle of each opponent kind; the rest is self-play with both sides learning
-    pool: float = 0.25
-    scripted: float = 0.25
+    pool: float = 0.3
+    scripted: float = 0.55
     pool_every_updates: int = 25
     pool_size: int = 12 # kept next to the checkpoint, in pool/
     # how often each bot is picked when a scripted battle comes up
-    bot_weights: dict = field(default_factory=lambda: {"commander": 0.55, "flank": 0.2, "line": 0.1, "rush": 0.15})
+    bot_weights: dict = field(default_factory=lambda: {"commander": 0.3, "line": 0.25, "flank": 0.2, "raider": 0.15, "rush": 0.1})
 
 
 @dataclass
 class ImitationConfig:
     # the network copies the teacher bot's orders, strongly at first and less as it learns to win on its own
     teacher: str = "commander"
-    coef: float = 0.5
-    anneal_updates: int = 1500     # the imitation weight falls linearly to floor over this many updates
+    coef: float = 0.0
+    start: int = 9998
+    anneal_updates: int = 400      # the imitation weight falls linearly to floor over this many updates
     floor: float = 0.0
-    buffer_size: int = 20000       # teacher decisions kept, oldest dropped first
+    buffer_size: int = 8000        # teacher decisions kept, oldest dropped first
     minibatch_size: int = 128
+    save_every_updates: int = 50
+
+
+@dataclass
+class EvaluationConfig:
+    every_updates: int = 50
+    battles_per_opponent: int = 24
+    seed: int = 20261103
+    opponents: list = field(default_factory=list)
 
 
 @dataclass
 class ParallelConfig:
-    workers: int = 16
+    workers: int = 14
     chunk_size: int = 128
     max_lag: int = 1
     steps_per_update: int = 8192
@@ -120,12 +142,16 @@ class TrainConfig:
     hidden: int = 128
     heads: int = 4
     layers: int = 3
-    learning_rate: float = 3e-4
+    learning_rate: float = 1e-4
     gamma: float = 0.99
     gae_lambda: float = 0.95
     clip: float = 0.2
     value_coef: float = 0.5
     entropy_coef: float = 0.01
+    entropy_target: float = 1.8
+    entropy_rate: float = 0.01
+    entropy_coef_min: float = 0.001
+    entropy_coef_max: float = 0.02
     max_grad_norm: float = 0.5
     epochs: int = 4
     target_kl: float = 0.2
@@ -137,3 +163,4 @@ class TrainConfig:
     opponents: OpponentConfig = field(default_factory=OpponentConfig)
     imitation: ImitationConfig = field(default_factory=ImitationConfig)
     parallel: ParallelConfig = field(default_factory=ParallelConfig)
+    evaluation: EvaluationConfig = field(default_factory=EvaluationConfig)

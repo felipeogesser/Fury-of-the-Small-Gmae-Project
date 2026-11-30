@@ -3,6 +3,7 @@ import numpy as np
 from config import FILE_SPACING, MAX_BATTALIONS, RANK_SPACING
 
 QUARTER = np.pi / 2.0
+CONTACT_GAP = 30.0
 
 
 def facing_vectors(facing):
@@ -82,6 +83,19 @@ def finite_positions(snapshot, info):
         center_y = (info.top + info.bottom) / 2.0
         return np.where(snapshot["x_valid"], snapshot["x"], center_x), np.where(snapshot["y_valid"], snapshot["y"], center_y)
     return _cached(snapshot, "_positions", compute)
+
+
+def contact_matrix(own, enemy, info, count):
+    def compute():
+        x, y = finite_positions(own, info)
+        ex, ey = finite_positions(enemy, info)
+        gap = np.hypot(ex[None, :] - x[:, None], ey[None, :] - y[:, None]) - footprint(own)[2][:, None] - footprint(enemy)[2][None, :]
+        return ((gap < CONTACT_GAP) & present_of(own, count)[:, None] & present_of(enemy, count)[None, :]),
+    return _cached(own, "_contacts", compute)[0]
+
+
+def melee_contact(own, enemy, info, count):
+    return present_of(own, count) & ((own["is_engaged"] > 0.5) | contact_matrix(own, enemy, info, count).any(axis=1))
 
 
 def present_of(snapshot, count):
