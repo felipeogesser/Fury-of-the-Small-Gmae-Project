@@ -21,11 +21,13 @@ CFLAGS_DEBUG = -g3 -O0 \
 -fno-common \
 -fstack-protector-strong
 
-SDLFLAGS = $(shell pkg-config --cflags --libs sdl2 SDL2_ttf SDL2_image)
+SDLFLAGS = $(shell pkg-config --cflags --libs sdl2 SDL2_ttf SDL2_image SDL2_mixer)
 
 SRC = \
 	ai_order.c \
+	army_health.c \
 	animation.c \
+	audio.c \
 	aos_soa_transformer.c \
 	baking.c \
 	battalion.c \
@@ -36,6 +38,25 @@ SRC = \
 	battle_step.c \
 	battlefield.c \
 	battlefield_grid.c \
+	battlefield_hud.c \
+	battlefield_pick.c \
+	battle_controls.c \
+	battle_countdown.c \
+	battle_launch.c \
+	battleplan_inspect.c \
+	battlefield_power_bar.c \
+	battlefield_scenery.c \
+	cavalry_charge.c \
+	friend_steering.c \
+	formed_line.c \
+	cavalry_impact.c \
+	steady_facing.c \
+	archer_power.c \
+	archer_aim.c \
+	unit_facing.c \
+	melee_wheel.c \
+	charge_state.c \
+	headless_policy.c \
 	battleplan.c \
 	battleplan_scenery.c \
 	battleplan_grid.c \
@@ -64,6 +85,7 @@ SRC = \
 	inventory.c \
 	json_parser.c \
 	letter.c \
+	launch_splash.c \
 	load_armies.c \
 	mailbag.c \
 	mailbox.c \
@@ -83,14 +105,34 @@ SRC = \
 	quadrant.c \
 	rng.c \
 	run.c \
+	save.c \
+	stage_army.c \
+	stage_enemy.c \
+	loot.c \
+	run_stats.c \
+	run_summary.c \
+	run_hearts.c \
+	loot_reveal.c \
+	inventory_panel.c \
+	general_card.c \
+	general_sheet.c \
+	game_settings.c \
+	save_file.c \
+	save_slots.c \
+	load_menu.c \
 	scene_handler.c \
+	scenery_paint.c \
 	scene_registry.c \
 	shared_memory_control.c \
 	shared_memory_orders.c \
 	spreadsheet.c \
 	sprites.c \
 	settings_menu.c \
+	keybindings.c \
+	help_overlay.c \
 	stage_map.c \
+	starting_army.c \
+	stat_sheet.c \
 	steering.c \
 	table.c \
 	threat_policy.c \
@@ -99,6 +141,9 @@ SRC = \
 	unit.c \
 	unit_collision.c \
 	unit_table.c \
+	tutorial.c \
+	tutorial_dialog.c \
+	tutorial_script.c \
 	window.c \
 
 OBJ = $(SRC:.c=.o)
