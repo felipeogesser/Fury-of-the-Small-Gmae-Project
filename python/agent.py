@@ -62,12 +62,15 @@ def main():
     exit_code = 0
     try:
         if arguments.mode == "train":
+            from evaluate import evaluator_from_environment
             from parallel import actor_from_environment
             from runners import TrainRunner
             from stage_rotation import StageRotation
             config = TrainConfig()
-            runner = actor_from_environment(config) or TrainRunner(arguments.checkpoint, config)
-            rotation = StageRotation(config.stage_path, config.battles_per_layout, config.stage_min_battalions, config.stage_max_battalions, seed=run_seed())
+            evaluator = evaluator_from_environment(config)
+            runner = evaluator or actor_from_environment(config) or TrainRunner(arguments.checkpoint, config)
+            battles_per_layout = 1 if evaluator else config.battles_per_layout
+            rotation = StageRotation(config.stage_path, battles_per_layout, config.stage_min_battalions, config.stage_max_battalions, seed=run_seed())
             rotation.new_layout()
         else:
             from runners import PlayRunner
