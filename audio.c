@@ -43,7 +43,7 @@ static const SoundDef sound_defs[SOUND_COUNT] = {
 static const MusicDef music_defs[MUSIC_COUNT] = {
     [MUSIC_NONE]    = {NULL, 0},
     [MUSIC_AMBIENT] = {"WhatsApp Audio 2026-11-26 at 01.35.09.mp3", 1500},
-    [MUSIC_MELEE]   = {"SwordBattle_BW.54354.wav", 1200}
+    [MUSIC_MELEE]   = {"SwordBattle_BW.54354_trimmed.wav", 1200}
 };
 
 static Mix_Chunk *sounds[SOUND_COUNT];
