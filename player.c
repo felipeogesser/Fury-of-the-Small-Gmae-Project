@@ -54,20 +54,9 @@ void calculate_player_movement(GameState *game) {
     const Uint8 *keys = SDL_GetKeyboardState(NULL);
     
     // can player sprint?
-    if (keys[SDL_SCANCODE_LSHIFT] && player.current_st > 0) {
-        if (player.vx != 0 || player.vy != 0) {
-            player.current_st--;
-            player.vx *= player.runSpeed;
-            player.vy *= player.runSpeed;
-        }
-        else if (player.current_st < player.max_st) {
-            player.current_st++;
-        }
-    }
-    else if (player.current_st < player.max_st) {
-        if ((!keys[SDL_SCANCODE_LSHIFT]) || (player.va == 0 && player.vb == 0)) {
-            player.current_st++;
-        }
+    if (keys[SDL_SCANCODE_LSHIFT]) {
+        player.vx *= player.runSpeed;
+        player.vy *= player.runSpeed;
     }
 
     // diagonal movement

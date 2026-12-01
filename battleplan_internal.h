@@ -67,8 +67,6 @@ typedef struct Board {
 typedef struct Battleplan {
 
     Background background;
-    Button button_main_menu;
-    Button button_init_battle;
     //unsigned int general_in_grid_count;
     Board player_board;
     Board enemy_board;
