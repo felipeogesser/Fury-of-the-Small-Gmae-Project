@@ -24,9 +24,12 @@ from multiprocessing.connection import Client, Listener
 import numpy as np
 import torch
 
+from checkpoint import save_checkpoint
 from config import TrainConfig
 from observation import RAW_FIELDS, RunningNorm
-from runners import Actor, Learner, OpponentPool
+from ppo import merge_batches
+from prioritized_pool import PrioritizedPool
+from runners import Actor, Learner
 
 LINKED = ("assets", ".venv", "python", "battlefield_formation_layout.ini", "inventory.json", "tutorial.csv", "tutorial.json")
 
@@ -85,7 +88,7 @@ class ActorRunner:
         self.normalizer = TrackedNorm(len(RAW_FIELDS))
         self.demos = DemoSink()
         self.episodes = []
-        self.pool = OpponentPool(pool_directory, cfg, cfg.opponents.pool_size)
+        self.pool = PrioritizedPool(pool_directory, cfg, cfg.opponents.pool_size)
         self.actor = Actor(cfg, self.normalizer, self.pool, self.demos, cfg.parallel.chunk_size, self._send, self.episodes.append)
         self.version = None
         self.chunk_version = None
@@ -226,7 +229,7 @@ class LearnerServer:
             self.samples += count
             if pending_samples < self.cfg.steps_per_update:
                 continue
-            merged = {key: np.concatenate([part[key] for part in pending]) for key in pending[0]}
+            merged = merge_batches(pending)
             pending.clear()
             pending_samples = 0
             self.learner.update(merged, note())
@@ -240,8 +243,8 @@ class LearnerServer:
             pass
 
 
-def prepare_worker(root, index):
-    directory = os.path.join(root, "checkpoints", "workers", f"{index:02d}")
+def prepare_worker(root, name):
+    directory = os.path.join(root, "checkpoints", "workers", name)
     os.makedirs(os.path.join(directory, "stages"), exist_ok=True)
     for name in LINKED:
         link = os.path.join(directory, name)
@@ -250,7 +253,7 @@ def prepare_worker(root, index):
     binary = os.path.join(directory, "game")
     if os.path.lexists(binary):
         os.remove(binary)
-    shutil.copy2(os.path.join(root, "game"), binary)
+    shutil.copy2(os.environ.get("CGAME_BINARY") or os.path.join(root, "game"), binary)
     return directory
 
 
@@ -259,7 +262,7 @@ class Workers:
     def __init__(self, root, count, server):
         self.root = root
         self.server = server
-        self.directories = [prepare_worker(root, index) for index in range(count)]
+        self.directories = [prepare_worker(root, f"{index:02d}") for index in range(count)]
         self.processes = [None] * count
         self.env = dict(
             os.environ,
@@ -307,6 +310,65 @@ class Workers:
                     process.kill()
 
 
+class Evaluations:
+
+    def __init__(self, root, server, cfg):
+        self.root = root
+        self.server = server
+        self.cfg = cfg
+        self.directory = prepare_worker(root, "eval")
+        checkpoints = os.path.dirname(os.path.abspath(server.learner.checkpoint_path))
+        self.snapshot = os.path.join(checkpoints, "eval_snapshot.pt")
+        self.log_path = os.path.join(checkpoints, "eval_log.csv")
+        self.process = None
+        self.update = None
+        self.last = server.learner.update_count
+
+    def poll(self):
+        if self.process is not None and self.process.poll() is not None:
+            self._report()
+            self.process = None
+        count = self.server.learner.update_count
+        every = self.cfg.evaluation.every_updates
+        if self.process is None and every > 0 and count != self.last and count % every == 0:
+            self.last = count
+            self._start(count)
+
+    def _start(self, update):
+        learner = self.server.learner
+        save_checkpoint(self.snapshot, {"model": learner.model.state_dict(), "normalizer": learner.normalizer.state_dict(),
+                                        "dims": dict(learner.model.dims), "update_count": update})
+        env = dict(os.environ, SDL_VIDEODRIVER="dummy", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
+                   CGAME_EVAL=self.snapshot, CGAME_EVAL_LOG=self.log_path, CGAME_EVAL_UPDATE=str(update),
+                   CGAME_SEED=str(self.cfg.evaluation.seed))
+        for name in ("CGAME_LEARNER", "CGAME_AUTHKEY", "CGAME_POOL"):
+            env.pop(name, None)
+        log = open(os.path.join(self.directory, "game.log"), "ab")
+        self.process = subprocess.Popen(["./game", "--ai"], cwd=self.directory, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        log.close()
+        self.update = update
+        print(f"evaluation of update {update} started", flush=True)
+
+    def _report(self):
+        rows = []
+        if os.path.exists(self.log_path):
+            with open(self.log_path) as log:
+                rows = [line.strip().split(",") for line in log if line.startswith(f"{self.update},")]
+        if not rows:
+            print(f"evaluation of update {self.update} wrote nothing (exit code {self.process.returncode}, see {self.directory}/game.log)", flush=True)
+            return
+        parts = [f"{row[1]} {row[3]}/{row[4]}/{row[5]} {row[7]}s" for row in rows]
+        print(f"evaluation at update {self.update} (win/loss/draw, mean length): {', '.join(parts)}", flush=True)
+
+    def stop(self):
+        if self.process is not None and self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+
+
 def main():
     parser = argparse.ArgumentParser()
     cfg = TrainConfig()
@@ -327,6 +389,7 @@ def main():
 
     server = LearnerServer(cfg, arguments.checkpoint)
     workers = Workers(root, arguments.workers, server)
+    evaluations = Evaluations(root, server, cfg)
     target = server.learner.update_count + arguments.updates
     started = time.monotonic()
     print(f"{arguments.workers} workers, learner at {server.address}", flush=True)
@@ -335,6 +398,7 @@ def main():
         if stop.is_set() or (arguments.updates > 0 and server.learner.update_count >= target):
             return True
         workers.keep_running()
+        evaluations.poll()
         return False
 
     def note():
@@ -346,8 +410,9 @@ def main():
     finally:
         print("stopping workers", flush=True)
         server.close()
+        evaluations.stop()
         workers.stop(timeout=60)
-        server.learner.save()
+        server.learner.save(final=True)
 
 
 if __name__ == "__main__":
