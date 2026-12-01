@@ -294,19 +294,9 @@ void battlefield_render(void) {
 
     //Armies *armies = engine.armies;
     Map *map = engine.map;
-    Player *player = engine.player;
     SDL_Renderer *renderer = engine.renderer;
 
     battlefield_scenery_render_background(renderer, map);
-
-    SDL_Rect player_render = {
-        (signed int)player->playerPositionX,
-        (signed int)player->playerPositionY,
-        (signed int)player->playerDimensionX,
-        (signed int)player->playerDimensionY};
-    camera_world_to_screen(&player_render);
-    SDL_SetRenderDrawColor(renderer, 255, 104, 230, 255);
-    SDL_RenderFillRect(renderer, &player_render);
 
     _Bool is_selected_enemy = false;
     unsigned int selected_battalion = 0;
@@ -370,30 +360,6 @@ void battlefield_render(void) {
         }
 
     }*/
-
-    SDL_Rect hp_bar = { 28, 28, player->max_hp + 4, 19 };
-    SDL_SetRenderDrawColor(renderer, 204, 204, 255, 255);
-    SDL_RenderFillRect(renderer, &hp_bar);
-    
-    SDL_Rect hp_empty_bar = { 30, 30, player->max_hp, 15 };
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    SDL_RenderFillRect(renderer, &hp_empty_bar);
-
-    SDL_Rect hp = { 30, 30, player->current_hp, 15 };
-    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-    SDL_RenderFillRect(renderer, &hp);
-
-    SDL_Rect st_bar = { 28, 50, player->max_st + 4, 19 };
-    SDL_SetRenderDrawColor(renderer, 204, 204, 255, 255);
-    SDL_RenderFillRect(renderer, &st_bar);
-
-    SDL_Rect st_empty_bar = { 30, 52, player->max_st, 15 };
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    SDL_RenderFillRect(renderer, &st_empty_bar);
-
-    SDL_Rect st = { 30, 52, player->current_st, 15 };
-    SDL_SetRenderDrawColor(renderer, 102, 255, 51, 255);
-    SDL_RenderFillRect(renderer, &st);
 
     //render_generals();
     //render_units();

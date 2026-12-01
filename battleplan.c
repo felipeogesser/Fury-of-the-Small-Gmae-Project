@@ -1,5 +1,4 @@
 #include "battleplan.h"
-#include "audio.h"
 #include "battle_launch.h"
 #include "battleplan_internal.h"
 #include "battleplan_battlefield_handoff.h"
@@ -91,13 +90,9 @@ static void start_battle(void);
 
 static Battleplan battleplan = {0};
 
-static TTF_Font *battleplan_font = NULL;
 
-static SDL_Color battleplan_white = {255, 255, 255, 255};
 
-static SDL_Surface *battleplan_surface = NULL; 
 
-static SDL_Texture *battleplan_message = NULL;
 
 static SDL_Rect drawer_handle = {0};
 static SDL_Rect drawer = {0};
@@ -118,6 +113,8 @@ static _Bool button_main_menu_clicked = false;
 static _Bool button_init_battle_clicked = false;
 static _Bool auto_start_battle_pending = false;
 static _Bool is_exit_locked = false;
+static UiButton back_button = {0};
+static UiButton start_button = {0};
 
 static unsigned int mouse_left_button_holding_down_counter = 0;
 
@@ -212,25 +209,8 @@ void battleplan_init(void) {
     battleplan.background.b = 95;
     battleplan.background.a = 255;
 
-    battleplan.button_main_menu.x = 400;
-    battleplan.button_main_menu.y = 400;
-    battleplan.button_main_menu.w = 100;
-    battleplan.button_main_menu.h = 40;
-    battleplan.button_main_menu.r = 255;
-    battleplan.button_main_menu.g = 255;
-    battleplan.button_main_menu.b = 255;
-    battleplan.button_main_menu.a = 255;
-    battleplan.button_main_menu.text = "Go back to main menu";
-
-    battleplan.button_init_battle.x = 900;
-    battleplan.button_init_battle.y = 500;
-    battleplan.button_init_battle.w = 100;
-    battleplan.button_init_battle.h = 20;
-    battleplan.button_init_battle.r = 255;
-    battleplan.button_init_battle.g = 255;
-    battleplan.button_init_battle.b = 255;
-    battleplan.button_init_battle.a = 255;
-    battleplan.button_init_battle.text = "Init battle";
+    back_button = ui_button(170, (int)WINDOW_SIZE_Y - 110, 240, 60, "Back", true);
+    start_button = ui_button((int)WINDOW_SIZE_X / 2, (int)WINDOW_SIZE_Y - 120, 320, 70, "Start battle", true);
 
     if (!engine.has_program_been_initialized_with_ai_bypass) {
 
@@ -256,38 +236,23 @@ void battleplan_init(void) {
 
     }
 
-    if (TTF_Init() == -1) {
-        SDL_Log("TTF_Init failed: %s", TTF_GetError());
-    }
-
-    battleplan_font = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 24);
-    if (!battleplan_font) {
-        SDL_Log("TTF_OpenFont failed: %s", TTF_GetError());
-        return;
-    }
-
-    battleplan_surface = TTF_RenderText_Solid(battleplan_font, "play button", battleplan_white);
-    if (!battleplan_surface) {
-        SDL_Log("TTF_RenderText_Solid failed: %s", TTF_GetError());
-        return;
-    }
-
-    battleplan_message = SDL_CreateTextureFromSurface(renderer, battleplan_surface);
-    SDL_FreeSurface(battleplan_surface);
-    battleplan_surface = NULL;
-    TTF_CloseFont(battleplan_font);
-    battleplan_font = NULL;
-
-    if (!battleplan_message) {
-        SDL_Log("SDL_CreateTextureFromSurface failed: %s", SDL_GetError());
-        return;
-    }
-
 }
 
 void battleplan_input(SDL_Event *e) {
 
     if (battle_launch_is_active()) return;
+
+    if (drawer_closed) {
+        back_button.is_enabled = !is_exit_locked;
+        if (ui_button_event(&back_button, e)) {
+            button_main_menu_clicked = true;
+            return;
+        }
+        if (ui_button_event(&start_button, e)) {
+            button_init_battle_clicked = true;
+            return;
+        }
+    }
 
     if (battleplan_inspect_input(e)) return;
 
@@ -337,11 +302,9 @@ void battleplan_update(float dt) {
 
     }
 
-    if (button_main_menu_clicked && is_exit_locked) button_main_menu_clicked = false;
-
     if (button_main_menu_clicked) {
 
-        audio_play(SOUND_BUTTON);
+        button_main_menu_clicked = false;
         scene_switch(STAGE_MAP);
         return;
 
@@ -356,7 +319,6 @@ void battleplan_update(float dt) {
             return;
         }
 
-        audio_play(SOUND_BUTTON);
         count_shake_time = COUNT_SHAKE_DURATION;
         count_notice_time = COUNT_NOTICE_DURATION;
 
@@ -405,7 +367,6 @@ void battleplan_update(float dt) {
 
 void battleplan_render(void) {
 
-    if (battleplan_message == NULL) return;
     if (battle_launch_is_loading()) return;
 
     SDL_Renderer *renderer = engine.renderer;
@@ -429,47 +390,17 @@ void battleplan_render(void) {
 
     battleplan_render_deployment_area(renderer);
     render_board_headers();
+    back_button.is_enabled = !is_exit_locked;
+    ui_button_render(&back_button);
+    ui_button_render(&start_button);
     battleplan_render_general_drawer(renderer);
 
-    SDL_Rect battleplan_button_main_menu = {
-        battleplan.button_main_menu.x,
-        battleplan.button_main_menu.y,
-        battleplan.button_main_menu.w,
-        battleplan.button_main_menu.h 
-    };
-    SDL_SetRenderDrawColor(
-        renderer,
-        battleplan.button_main_menu.r,
-        battleplan.button_main_menu.g,
-        battleplan.button_main_menu.b,
-        battleplan.button_main_menu.a
-    );
-    SDL_RenderFillRect(renderer, &battleplan_button_main_menu);
-
-    SDL_RenderCopy(renderer, battleplan_message, NULL, &battleplan_button_main_menu);
-
-    SDL_Rect battleplan_button_init_battle = {
-        battleplan.button_init_battle.x,
-        battleplan.button_init_battle.y,
-        battleplan.button_init_battle.w,
-        battleplan.button_init_battle.h 
-    };
-    SDL_SetRenderDrawColor(
-        renderer,
-        battleplan.button_init_battle.r,
-        battleplan.button_init_battle.g,
-        battleplan.button_init_battle.b,
-        battleplan.button_init_battle.a
-    );
-    SDL_RenderFillRect(renderer, &battleplan_button_init_battle);
 
     if (drag_payload.general != NULL) {
 
         render_dragged_general(renderer);
 
     }
-
-    SDL_RenderCopy(renderer, battleplan_message, NULL, &battleplan_button_init_battle);
 
     battleplan_inspect_render();
 
@@ -484,13 +415,6 @@ void battleplan_destroy(void) {
     //if (battleplan.player_inventory_general != NULL) free(battleplan.player_inventory_general);
     //if (battleplan.stage_enemy_general != NULL) free(battleplan.stage_enemy_general);
     
-    if (battleplan_message) {
-        SDL_DestroyTexture(battleplan_message);
-        battleplan_message = NULL;
-    }
-
-    TTF_Quit();
-
     battleplan_scenery_destroy();
 
     for (unsigned int i = 0; i < GRID_DIMENSION_X; i++) {
@@ -645,21 +569,6 @@ static void on_mouse_left_click(void) {
     
     left_mouse_pressed = true;
 
-    button_main_menu_clicked =
-        mouse_x >= battleplan.button_main_menu.x &&
-        mouse_x <  battleplan.button_main_menu.x +
-        battleplan.button_main_menu.w &&
-        mouse_y >= battleplan.button_main_menu.y &&
-        mouse_y <  battleplan.button_main_menu.y +
-        battleplan.button_main_menu.h;
-    
-    button_init_battle_clicked =
-        mouse_x >= battleplan.button_init_battle.x &&
-        mouse_x <  battleplan.button_init_battle.x +
-        battleplan.button_init_battle.w &&
-        mouse_y >= battleplan.button_init_battle.y &&
-        mouse_y <  battleplan.button_init_battle.y +
-        battleplan.button_init_battle.h;
 
     if (drawer_closed) {
 
@@ -1488,8 +1397,8 @@ SDL_Rect battleplan_area(enum BattleplanArea area) {
         case BATTLEPLAN_AREA_ENEMY_HEADER: return (SDL_Rect){enemy_deployment_area.x + enemy_deployment_area.w / 2 - 190, header_y, 380, 48};
         case BATTLEPLAN_AREA_DRAWER_HANDLE: return drawer_handle;
         case BATTLEPLAN_AREA_DRAWER: return (SDL_Rect){drawer.x, drawer_handle.y, drawer.w, (signed int)WINDOW_SIZE_Y - drawer_handle.y};
-        case BATTLEPLAN_AREA_START_BUTTON: return (SDL_Rect){battleplan.button_init_battle.x, battleplan.button_init_battle.y, battleplan.button_init_battle.w, battleplan.button_init_battle.h};
-        case BATTLEPLAN_AREA_BACK_BUTTON: return (SDL_Rect){battleplan.button_main_menu.x, battleplan.button_main_menu.y, battleplan.button_main_menu.w, battleplan.button_main_menu.h};
+        case BATTLEPLAN_AREA_START_BUTTON: return start_button.rect;
+        case BATTLEPLAN_AREA_BACK_BUTTON: return back_button.rect;
         default: return (SDL_Rect){0, 0, 0, 0};
     }
 
