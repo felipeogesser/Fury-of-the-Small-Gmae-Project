@@ -2,7 +2,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from model import ACTION_KEYS, OBS_KEYS, evaluate_actions
+from model import ACTION_KEYS, GLOBAL_KEYS, OBS_KEYS, ROW_KEYS, deciding_of, evaluate_actions
 
 
 class RolloutBuffer:
@@ -65,15 +65,23 @@ class DemoBuffer:
         self.items = []
 
     def add(self, obs, actions):
-        self.items.append({"obs": obs, "actions": actions})
+        self.items.append(_trim_demo({"obs": obs, "actions": actions}))
         if len(self.items) > self.size:
             self.items.pop(0)
 
     def __len__(self):
         return len(self.items)
 
+    def state(self):
+        return self.items
+
+    def load(self, items):
+        self.items = items[-self.size:]
+
     def sample(self, count, rng, device):
         picks = [self.items[k] for k in rng.integers(0, len(self.items), size=min(count, len(self.items)))]
+        width = max(item["obs"]["fmask"].shape[0] for item in picks)
+        picks = [_pad_demo(item, width) for item in picks]
         obs = {}
         for key in OBS_KEYS:
             stacked = np.stack([item["obs"][key] for item in picks])
@@ -83,9 +91,42 @@ class DemoBuffer:
         return obs, actions
 
 
+def _trim_demo(item):
+    obs = item["obs"]
+    present = np.nonzero(obs["fmask"] | obs["emask"])[0]
+    count = int(present[-1]) + 1 if present.size else 1
+    trimmed = {key: obs[key][:count] for key in ROW_KEYS}
+    trimmed.update({key: obs[key][:count, :count] for key in ("epair", "fpair")})
+    trimmed.update({key: obs[key] for key in GLOBAL_KEYS})
+    return {"obs": trimmed, "actions": {key: value[:count] for key, value in item["actions"].items()}, "size": obs["fmask"].shape[0]}
+
+
+def _pad_demo(item, size):
+    obs = {}
+    for key, value in item["obs"].items():
+        if key in GLOBAL_KEYS:
+            obs[key] = value
+            continue
+        shape = (size, size) + value.shape[2:] if key in ("epair", "fpair") else (size,) + value.shape[1:]
+        padded = np.zeros(shape, dtype=value.dtype)
+        padded[tuple(slice(0, n) for n in value.shape)] = value
+        obs[key] = padded
+    actions = {}
+    for key, value in item["actions"].items():
+        padded = np.zeros(size, dtype=value.dtype)
+        padded[:value.shape[0]] = value
+        actions[key] = padded
+    return {"obs": obs, "actions": actions}
+
+
 def imitation_scale(cfg, update_count):
-    progress = min(update_count / max(cfg.anneal_updates, 1), 1.0)
+    if update_count < cfg.start:
+        return 0.0
+    progress = min((update_count - cfg.start) / max(cfg.anneal_updates, 1), 1.0)
     return cfg.coef + (cfg.floor - cfg.coef) * progress
+
+
+PAIR_KEYS = ("epair", "fpair")
 
 
 def _collate(items):
@@ -96,17 +137,56 @@ def _collate(items):
         batch[key] = np.stack([item["actions"][key] for item in items]).astype(np.int64)
     for key in ("log_prob", "value", "advantage", "return"):
         batch[key] = np.stack([item[key] for item in items]).astype(np.float32)
-    return batch
+    present = np.nonzero((batch["fmask"] | batch["emask"]).any(axis=0))[0]
+    count = int(present[-1]) + 1 if present.size else 1
+    return {key: value if key in GLOBAL_KEYS else value[:, :count, :count] if key in PAIR_KEYS else value[:, :count] for key, value in batch.items()}
 
 
-def ppo_update(model, optimizer, batch, cfg, device, demos=None, imitation=0.0):
+def pad_batch(batch, size):
+    width = batch["fmask"].shape[1]
+    if width == size:
+        return batch
+    padded = {}
+    for key, value in batch.items():
+        if key in GLOBAL_KEYS:
+            padded[key] = value
+            continue
+        shape = list(value.shape)
+        shape[1] = size
+        if key in PAIR_KEYS:
+            shape[2] = size
+        out = np.zeros(shape, dtype=value.dtype)
+        out[tuple(slice(0, n) for n in value.shape)] = value
+        padded[key] = out
+    return padded
+
+
+def merge_batches(parts):
+    size = max(part["fmask"].shape[1] for part in parts)
+    parts = [pad_batch(part, size) for part in parts]
+    return {key: np.concatenate([part[key] for part in parts]) for key in parts[0]}
+
+
+def adapt_entropy_coef(cfg, coef, entropy):
+    coef *= float(np.exp(cfg.entropy_rate * (cfg.entropy_target - entropy)))
+    return min(max(coef, cfg.entropy_coef_min), cfg.entropy_coef_max)
+
+
+def ppo_update(model, optimizer, batch, cfg, device, demos=None, imitation=0.0, entropy_coef=None):
+    if entropy_coef is None:
+        entropy_coef = cfg.entropy_coef
     count = batch["value"].shape[0]
-    control = batch["cmask"]
+    cmask = batch["cmask"]
+    leader = cmask & (np.cumsum(cmask, axis=-1) == 1)
+    control = cmask
     advantage = batch["advantage"]
     if control.sum() > 1:
         mean = advantage[control].mean()
         std = advantage[control].std()
         advantage = (advantage - mean) / (std + 1e-8)
+    present = batch["fmask"]
+    team = (advantage * present).sum(axis=-1) / np.maximum(present.sum(axis=-1), 1)
+    advantage = np.where(leader, team[:, None], advantage)
     tensors = {}
     for key in OBS_KEYS:
         dtype = torch.bool if batch[key].dtype == np.bool_ else torch.float32
@@ -128,7 +208,7 @@ def ppo_update(model, optimizer, batch, cfg, device, demos=None, imitation=0.0):
             obs = {key: tensors[key][index] for key in OBS_KEYS}
             actions = {key: tensors[key][index] for key in ACTION_KEYS}
             log_prob, entropy, value = evaluate_actions(model, obs, actions)
-            mask = obs["cmask"].float()
+            mask = deciding_of(obs["cmask"], obs["lmask"]).float()
             denominator = mask.sum().clamp(min=1.0)
             ratio = torch.exp((log_prob - old_log_prob[index]) * mask)
             with torch.no_grad():
@@ -142,11 +222,11 @@ def ppo_update(model, optimizer, batch, cfg, device, demos=None, imitation=0.0):
             entropy_mean = (entropy * mask).sum() / denominator
             value_mask = obs["fmask"].float()
             value_loss = (((value - returns[index]) ** 2) * value_mask).sum() / value_mask.sum().clamp(min=1.0)
-            loss = policy_loss + cfg.value_coef * value_loss - cfg.entropy_coef * entropy_mean
+            loss = policy_loss + cfg.value_coef * value_loss - entropy_coef * entropy_mean
             if imitating:
                 demo_obs, demo_actions = demos.sample(cfg.imitation.minibatch_size, rng, device)
                 demo_log_prob, _, _ = evaluate_actions(model, demo_obs, demo_actions)
-                demo_mask = demo_obs["cmask"].float()
+                demo_mask = deciding_of(demo_obs["cmask"], demo_obs["lmask"]).float()
                 imitation_loss = -(demo_log_prob * demo_mask).sum() / demo_mask.sum().clamp(min=1.0)
                 loss = loss + imitation * imitation_loss
                 totals["imitation"] += imitation_loss.item()

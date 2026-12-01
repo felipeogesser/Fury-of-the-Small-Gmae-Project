@@ -5,6 +5,9 @@ from torch.distributions import Categorical, Distribution
 
 Distribution.set_default_validate_args(False)
 
+from manager import MANAGER_KEYS, ManagerHead
+from command_heads import UNIT_COMMAND_KEYS, UnitCommands
+from influence import PRESSURE_DIM
 from config import (
     ACTION_ADVANCE,
     ACTION_ATTACK,
@@ -13,11 +16,16 @@ from config import (
     ACTION_MOVE,
     ACTION_SCREEN,
     APPROACH_COUNT,
+    PACE_WALK,
+    STANCE_ADVANCE,
+    STANCE_COUNT,
 )
 
 NEGATIVE = -1e9
-OBS_KEYS = ["friend", "enemy", "epair", "fpair", "glob", "fmask", "emask", "cmask"]
-ACTION_KEYS = ["type", "pace", "dest", "target", "approach", "screen"]
+OBS_KEYS = ["friend", "enemy", "epair", "fpair", "glob", "fmask", "emask", "cmask", "lmask", "bmask", "sectors"]
+GLOBAL_KEYS = ("glob", "sectors")
+ROW_KEYS = ("friend", "enemy", "fmask", "emask", "cmask", "lmask", "bmask")
+ACTION_KEYS = ["type", "pace", "dest", "target", "approach", "screen", "stance"] + list(MANAGER_KEYS) + list(UNIT_COMMAND_KEYS)
 MOVING_KINDS = (ACTION_MOVE, ACTION_ATTACK, ACTION_FORM_LINE, ACTION_SCREEN, ACTION_ADVANCE)
 
 
@@ -61,8 +69,12 @@ class BattalionPolicy(nn.Module):
         self.target_scorer = mlp(2 * hidden + enemy_pair_dim, hidden, 1)
         self.friend_scorer = mlp(2 * hidden + friend_pair_dim, hidden, 1)
         self.value_head = mlp(2 * hidden, hidden, 1)
+        self.stance_head = mlp(hidden, hidden, STANCE_COUNT)
+        self.manager = ManagerHead(hidden, PRESSURE_DIM)
+        self.register_buffer("stance_free", torch.zeros((), dtype=torch.bool))
+        self.commands = UnitCommands(hidden)
 
-    def forward(self, friend, enemy, epair, fpair, glob, fmask, emask):
+    def forward(self, friend, enemy, epair, fpair, glob, fmask, emask, lmask, sectors):
         own_count = friend.shape[1]
         tokens = torch.cat([
             self.global_input(glob).unsqueeze(1),
@@ -84,6 +96,10 @@ class BattalionPolicy(nn.Module):
         type_logits = type_logits.clone()
         type_logits[..., ACTION_ATTACK] = type_logits[..., ACTION_ATTACK].masked_fill(no_enemy, NEGATIVE)
         type_logits[..., ACTION_SCREEN] = type_logits[..., ACTION_SCREEN].masked_fill(no_friend, NEGATIVE)
+        line_bound = lmask.unsqueeze(-1)
+        type_logits = type_logits.masked_fill(line_bound & (torch.arange(ACTION_COUNT, device=unit.device) != ACTION_FORM_LINE), NEGATIVE)
+        pace_logits = self.pace_head(unit)
+        pace_logits = pace_logits.masked_fill(line_bound & (torch.arange(pace_logits.shape[-1], device=unit.device) != PACE_WALK), NEGATIVE)
 
         pair_input = torch.cat([
             unit.unsqueeze(2).expand(-1, -1, enemy_count, -1),
@@ -104,18 +120,24 @@ class BattalionPolicy(nn.Module):
         friend_logits = self.friend_scorer(friend_input).squeeze(-1).masked_fill(~friend_valid, NEGATIVE)
 
         value = self.value_head(torch.cat([unit, context.unsqueeze(1).expand(-1, own_count, -1)], dim=-1)).squeeze(-1)
+        stance_logits = self.stance_head(context)
+        if not bool(self.stance_free):
+            stance_logits = stance_logits.masked_fill(torch.arange(STANCE_COUNT, device=unit.device) != STANCE_ADVANCE, NEGATIVE)
         return {
             "type": type_logits,
-            "pace": self.pace_head(unit),
+            "pace": pace_logits,
             "dest": self.dest_head(unit),
             "target": target_logits,
             "approach": approach_logits,
             "screen": friend_logits,
+            "stance": stance_logits.unsqueeze(1).expand(-1, own_count, -1),
+            **self.manager(context, sectors, own_count),
+            **self.commands(unit),
         }, value
 
 
 def _forward(model, obs):
-    return model(obs["friend"], obs["enemy"], obs["epair"], obs["fpair"], obs["glob"], obs["fmask"], obs["emask"])
+    return model(obs["friend"], obs["enemy"], obs["epair"], obs["fpair"], obs["glob"], obs["fmask"], obs["emask"], obs["lmask"], obs["sectors"])
 
 
 def _active_count(obs):
@@ -127,7 +149,7 @@ def _active_count(obs):
 
 def _trim(obs, count):
     trimmed = dict(obs)
-    for key in ("friend", "enemy", "fmask", "emask", "cmask"):
+    for key in ROW_KEYS:
         trimmed[key] = obs[key][:, :count]
     for key in ("epair", "fpair"):
         trimmed[key] = obs[key][:, :count, :count]
@@ -145,47 +167,69 @@ def _distributions(logits, target):
     return {key: Categorical(logits=chosen[key]) for key in ACTION_KEYS}
 
 
-def _uses(kind):
+def leader_of(cmask):
+    return cmask & (cmask.long().cumsum(dim=-1) == 1)
+
+
+def deciding_of(cmask, lmask):
+    return cmask
+
+
+def _uses(kind, cmask, lmask, bmask, stance_free=False):
+    free = (~lmask & ~bmask).float()
     moving = torch.zeros_like(kind, dtype=torch.float32)
     for k in MOVING_KINDS:
         moving = moving + (kind == k).float()
     return {
-        "type": torch.ones_like(moving),
-        "pace": moving,
-        "dest": (kind == ACTION_MOVE).float(),
-        "target": (kind == ACTION_ATTACK).float(),
-        "approach": (kind == ACTION_ATTACK).float(),
-        "screen": (kind == ACTION_SCREEN).float(),
+        "type": free,
+        "pace": moving * free,
+        "dest": (kind == ACTION_MOVE).float() * free,
+        "target": (kind == ACTION_ATTACK).float() * free,
+        "approach": (kind == ACTION_ATTACK).float() * free,
+        "screen": (kind == ACTION_SCREEN).float() * free,
+        "stance": leader_of(cmask).float() if stance_free else torch.zeros_like(moving),
+        **{key: leader_of(cmask).float() for key in MANAGER_KEYS},
+        "drill": lmask.float(),
+        "mission": bmask.float(),
     }
 
 
-def _log_prob(dists, actions):
-    uses = _uses(actions["type"])
-    return sum(dists[key].log_prob(actions[key]) * uses[key] for key in ACTION_KEYS)
+def _log_prob(dists, actions, cmask, lmask, bmask, skip=(), stance_free=False):
+    uses = _uses(actions["type"], cmask, lmask, bmask, stance_free)
+    return sum(dists[key].log_prob(actions[key]) * uses[key] for key in ACTION_KEYS if key not in skip)
 
 
-def evaluate_actions(model, obs, actions):
+def evaluate_actions(model, obs, actions, skip=()):
     size = obs["fmask"].shape[1]
     count = _active_count(obs)
     obs = _trim(obs, count)
     actions = {key: value[:, :count] for key, value in actions.items()}
-    log_prob, entropy, value = _evaluate(model, obs, actions)
+    log_prob, entropy, value = _evaluate(model, obs, actions, skip)
     return _pad(log_prob, size), _pad(entropy, size), _pad(value, size)
 
 
-def _evaluate(model, obs, actions):
+def _evaluate(model, obs, actions, skip=()):
     logits, value = _forward(model, obs)
     dists = _distributions(logits, actions["target"])
     probs = dists["type"].probs
     moving = sum(probs[..., k] for k in MOVING_KINDS)
+    free = (~obs["lmask"] & ~obs["bmask"]).float()
     entropy = (
-        dists["type"].entropy()
-        + moving * dists["pace"].entropy()
-        + probs[..., ACTION_MOVE] * dists["dest"].entropy()
-        + probs[..., ACTION_ATTACK] * (dists["target"].entropy() + dists["approach"].entropy())
-        + probs[..., ACTION_SCREEN] * dists["screen"].entropy()
+        free * (
+            dists["type"].entropy()
+            + moving * dists["pace"].entropy()
+            + probs[..., ACTION_MOVE] * dists["dest"].entropy()
+            + probs[..., ACTION_ATTACK] * (dists["target"].entropy() + dists["approach"].entropy())
+            + probs[..., ACTION_SCREEN] * dists["screen"].entropy()
+        )
+        + leader_of(obs["cmask"]).float() * sum(dists[key].entropy() for key in MANAGER_KEYS)
+        + obs["lmask"].float() * dists["drill"].entropy()
+        + obs["bmask"].float() * dists["mission"].entropy()
     )
-    return _log_prob(dists, actions), entropy, value
+    stance_free = bool(model.stance_free)
+    if stance_free:
+        entropy = entropy + leader_of(obs["cmask"]).float() * dists["stance"].entropy()
+    return _log_prob(dists, actions, obs["cmask"], obs["lmask"], obs["bmask"], skip, stance_free), entropy, value
 
 
 def to_tensors(observations, device):
@@ -201,13 +245,14 @@ def to_tensors(observations, device):
 def select_actions(model, observations, deterministic):
     obs = to_tensors(observations, "cpu")
     size = obs["fmask"].shape[1]
-    logits, value = _forward(model, _trim(obs, _active_count(obs)))
+    obs = _trim(obs, _active_count(obs))
+    logits, value = _forward(model, obs)
     pick = (lambda d: d.probs.argmax(dim=-1)) if deterministic else (lambda d: d.sample())
     target = pick(Categorical(logits=logits["target"]))
     dists = _distributions(logits, target)
     actions = {key: pick(dists[key]) for key in ACTION_KEYS}
     actions["target"] = target
-    log_prob = _pad(_log_prob(dists, actions), size)
+    log_prob = _pad(_log_prob(dists, actions, obs["cmask"], obs["lmask"], obs["bmask"], (), bool(model.stance_free)), size)
     value = _pad(value, size)
     actions = {key: _pad(values, size) for key, values in actions.items()}
     per_side = [{key: actions[key][index].numpy() for key in ACTION_KEYS} for index in range(len(observations))]

@@ -1,5 +1,6 @@
 import glob
 import os
+import pickle
 import random
 import time
 
@@ -7,6 +8,7 @@ import numpy as np
 import torch
 
 from actions import OrderBook
+from manager import mirror_sectors
 from bots import BOTS
 from checkpoint import load_checkpoint, save_checkpoint
 from model import BattalionPolicy, select_actions
@@ -22,7 +24,8 @@ from observation import (
     snapshot_army,
 )
 from config import APPROACH_LEFT, APPROACH_RIGHT
-from ppo import DemoBuffer, RolloutBuffer, imitation_scale, ppo_update
+from perception import ENTITY_EXTRA_DIM, GLOBAL_EXTRA_DIM, PAIR_EXTRA_DIM, Perception
+from ppo import DemoBuffer, RolloutBuffer, adapt_entropy_coef, imitation_scale, ppo_update
 from seeding import seed_torch
 from rewards import RewardTracker, shaping_scale
 from shm_layout import EpisodeResult
@@ -31,7 +34,7 @@ OUTCOMES = ("win", "loss", "draw", "timeout")
 
 
 def build_model(cfg):
-    return BattalionPolicy(ENTITY_DIM, ENEMY_PAIR_DIM, FRIEND_PAIR_DIM, GLOBAL_DIM, DEST_CELLS, cfg.hidden, cfg.heads, cfg.layers)
+    return BattalionPolicy(ENTITY_DIM + ENTITY_EXTRA_DIM, ENEMY_PAIR_DIM + PAIR_EXTRA_DIM, FRIEND_PAIR_DIM, GLOBAL_DIM + GLOBAL_EXTRA_DIM, DEST_CELLS, cfg.hidden, cfg.heads, cfg.layers)
 
 
 def dims_match(saved, model):
@@ -78,6 +81,7 @@ def to_network_frame(actions, mirror):
         right = approach == APPROACH_RIGHT
         approach[left] = APPROACH_RIGHT
         approach[right] = APPROACH_LEFT
+        mirror_sectors(converted)
     return converted
 
 
@@ -89,13 +93,15 @@ class Battle:
         self.decision_steps = decision_steps
         self.books = [OrderBook(), OrderBook()]
         self.steps = 0
+        self.perception = Perception(info)
 
     def decision_due(self):
         return self.steps % self.decision_steps == 0
 
     def observe(self, snapshots, normalizer, update_stats):
         features = [book.features(self.info.battalion_count) for book in self.books]
-        return build_observations(snapshots, self.info, tick_fraction(self.info, self.steps), normalizer, update_stats, features)
+        observations = build_observations(snapshots, self.info, tick_fraction(self.info, self.steps), normalizer, update_stats, features)
+        return self.perception.extend(observations, snapshots, self.books, self.steps)
 
     def apply(self, side, actions, mask, mirror):
         return self.books[side].apply(actions, self.info, mirror, mask)
@@ -128,7 +134,7 @@ class OpponentPool:
                 snapshots.append((path, known[path]))
                 continue
             try:
-                payload = load_checkpoint(path)
+                payload = load_checkpoint(path, self.model)
             except (OSError, RuntimeError, EOFError):
                 continue
             if payload.get("dims") == dict(self.model.dims):
@@ -145,6 +151,9 @@ class OpponentPool:
             if os.path.exists(old_path):
                 os.remove(old_path)
 
+    def record(self, outcome):
+        pass
+
     def sample(self, rng):
         path, state = rng.choice(self.snapshots)
         self.model.load_state_dict(state)
@@ -156,8 +165,8 @@ class PlayRunner:
     def __init__(self, checkpoint_path, deterministic, cfg):
         if not os.path.exists(checkpoint_path):
             raise FileNotFoundError(f"play mode needs a trained checkpoint at {checkpoint_path}")
-        payload = load_checkpoint(checkpoint_path)
         self.model = build_model(cfg)
+        payload = load_checkpoint(checkpoint_path, self.model)
         if not dims_match(payload["dims"], self.model):
             raise RuntimeError(f"checkpoint dimensions {dict(payload['dims'])} do not match the current code {self.model.dims}")
         self.model.load_state_dict(payload["model"])
@@ -245,7 +254,7 @@ class Actor:
         battle = self.battle
         snapshots = read_snapshots(client, battle.info)
         if result != EpisodeResult.RUNNING or battle.decision_due():
-            self.tracker.step(snapshots, shaping_scale(self.cfg.rewards, self.update_count))
+            self.tracker.step(snapshots, shaping_scale(self.cfg.rewards, self.update_count), battle.books)
         if result != EpisodeResult.RUNNING:
             for side in self.learning_sides:
                 self.buffer.finalize(side, self.tracker.take(side, result, tick_fraction(battle.info, battle.steps)), True)
@@ -283,6 +292,7 @@ class Actor:
                 opponent_actions, _, _ = select_actions(self.pool.model, [observations[side]], False)
                 battle.apply(side, opponent_actions[0], control_mask(observations[side]), side == 1)
             else:
+                battle.books[side].mark_scripted()
                 bot_actions = self.opponent.act(snapshots[side], snapshots[1 - side], battle.info)
                 battle.apply(side, bot_actions, control_mask(observations[side]), False)
                 if self.opponent.name == self.cfg.imitation.teacher and imitating:
@@ -298,6 +308,8 @@ class Actor:
             entry = {"mode": self.mode, "outcome": outcome_for(result, side), "decisions": self.battle.steps // self.cfg.decision_steps}
             entry.update(self.tracker.summary(side))
             entries.append(entry)
+        if self.mode == "pool" and entries:
+            self.pool.record(entries[0]["outcome"])
         self.report(entries)
 
 
@@ -314,15 +326,20 @@ class Learner:
         self.demos = DemoBuffer(cfg.imitation.buffer_size)
         self.update_count = 0
         self.episode_count = 0
+        self.entropy_coef = cfg.entropy_coef
         if os.path.exists(checkpoint_path):
-            payload = load_checkpoint(checkpoint_path)
+            payload = load_checkpoint(checkpoint_path, self.model)
             if dims_match(payload["dims"], self.model):
                 self.model.load_state_dict(payload["model"])
                 self.optimizer.load_state_dict(payload["optimizer"])
+                for group in self.optimizer.param_groups:
+                    group["lr"] = cfg.learning_rate
                 self.normalizer.load_state_dict(payload["normalizer"])
                 self.update_count = int(payload["update_count"])
                 self.episode_count = int(payload["episode_count"])
+                self.entropy_coef = float(payload.get("entropy_coef", cfg.entropy_coef))
                 print(f"resumed from {checkpoint_path} at update {self.update_count}", flush=True)
+                self._load_demos()
             else:
                 aside = f"{checkpoint_path}.incompatible-{int(time.time())}"
                 os.replace(checkpoint_path, aside)
@@ -358,25 +375,35 @@ class Learner:
         flank = np.mean([entry["flank"] for entry in self.window])
         exposed = np.mean([entry["exposed"] for entry in self.window])
         switching = np.mean([entry["switching"] for entry in self.window])
+        matchup = np.mean([entry["matchup"] for entry in self.window])
+        def window_mean(key):
+            values = [entry.get(key, float("nan")) for entry in self.window]
+            values = [value for value in values if value == value]
+            return f"{np.mean(values):.3f}" if values else "n/a"
+        cavalry_archers = window_mean("cavalry_archers")
+        cavalry_hunting = window_mean("cavalry_hunting")
+        cavalry_frontal = window_mean("cavalry_frontal")
         decisions = np.mean([entry["decisions"] for entry in self.window])
         print(
             f"episodes {self.episode_count} updates {self.update_count} | win/loss/draw {', '.join(parts)} | "
-            f"crowding {crowding:.3f} flanking {flank:.3f} flanked {exposed:.3f} switching {switching:.3f} decisions {decisions:.0f}",
+            f"crowding {crowding:.3f} flanking {flank:.3f} flanked {exposed:.3f} switching {switching:.3f} matchup {matchup:.3f} cavalry->archers {cavalry_archers} hunting {cavalry_hunting} frontal {cavalry_frontal} decisions {decisions:.0f}",
             flush=True,
         )
         new_file = not os.path.exists(self.log_path)
         with open(self.log_path, "a") as log:
             if new_file:
-                log.write("episode,update,mode,battles,win_rate,crowding,flanking,flanked,switching\n")
+                log.write("episode,update,mode,battles,win_rate,crowding,flanking,flanked,switching,matchup\n")
             for mode, battles, win_rate in rows:
-                log.write(f"{self.episode_count},{self.update_count},{mode},{battles},{win_rate:.3f},{crowding:.4f},{flank:.4f},{exposed:.4f},{switching:.4f}\n")
+                log.write(f"{self.episode_count},{self.update_count},{mode},{battles},{win_rate:.3f},{crowding:.4f},{flank:.4f},{exposed:.4f},{switching:.4f},{matchup:.4f}\n")
         self.window.clear()
 
     def update(self, batch, note=""):
         update_started = time.monotonic()
         self.model.train()
         imitation = imitation_scale(self.cfg.imitation, self.update_count)
-        stats = ppo_update(self.model, self.optimizer, batch, self.cfg, self.device, self.demos, imitation)
+        stats = ppo_update(self.model, self.optimizer, batch, self.cfg, self.device, self.demos, imitation, self.entropy_coef)
+        used_coef = self.entropy_coef
+        self.entropy_coef = adapt_entropy_coef(self.cfg, self.entropy_coef, stats["entropy"])
         update_seconds = time.monotonic() - update_started
         self.update_count += 1
         cycle_seconds = time.monotonic() - self.last_update_time
@@ -384,7 +411,7 @@ class Learner:
         print(
             f"update {self.update_count} samples {batch['value'].shape[0]} "
             f"policy {stats['policy_loss']:.4f} value {stats['value_loss']:.4f} "
-            f"entropy {stats['entropy']:.3f} kl {stats['approx_kl']:.4f} epochs {stats['epochs']:.2f} "
+            f"entropy {stats['entropy']:.3f} coef {used_coef:.4f} kl {stats['approx_kl']:.4f} epochs {stats['epochs']:.2f} "
             f"shaping {shaping_scale(self.cfg.rewards, self.update_count):.2f} "
             f"imitation {stats['imitation']:.3f} x{imitation:.2f} ({len(self.demos)} demos) | "
             f"cycle {cycle_seconds:.1f}s update {update_seconds:.1f}s {note}",
@@ -395,7 +422,34 @@ class Learner:
         if self.update_count % self.cfg.save_every_updates == 0:
             self.save()
 
-    def save(self):
+    @property
+    def demos_path(self):
+        return self.checkpoint_path + ".demos"
+
+    def _load_demos(self):
+        if not os.path.exists(self.demos_path) or imitation_scale(self.cfg.imitation, self.update_count) <= 0.0:
+            return
+        try:
+            with open(self.demos_path, "rb") as source:
+                self.demos.load(pickle.load(source))
+        except (OSError, EOFError, pickle.UnpicklingError, KeyError, ValueError) as error:
+            print(f"could not read {self.demos_path} ({error}), starting with no demonstrations", flush=True)
+            return
+        print(f"loaded {len(self.demos)} demonstrations from {self.demos_path}", flush=True)
+
+    def _save_demos(self):
+        if imitation_scale(self.cfg.imitation, self.update_count) <= 0.0:
+            if os.path.exists(self.demos_path):
+                os.remove(self.demos_path)
+            return
+        temporary = self.demos_path + ".tmp"
+        with open(temporary, "wb") as target:
+            pickle.dump(self.demos.state(), target, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(temporary, self.demos_path)
+
+    def save(self, final=False):
+        if final or self.update_count % self.cfg.imitation.save_every_updates == 0:
+            self._save_demos()
         save_checkpoint(self.checkpoint_path, {
             "model": self.model.state_dict(),
             "optimizer": self.optimizer.state_dict(),
@@ -403,6 +457,7 @@ class Learner:
             "dims": dict(self.model.dims),
             "update_count": self.update_count,
             "episode_count": self.episode_count,
+            "entropy_coef": self.entropy_coef,
         })
         print(f"checkpoint saved to {self.checkpoint_path}", flush=True)
 
@@ -435,4 +490,4 @@ class TrainRunner:
 
     def on_exit(self):
         self.actor.buffer.drop_pending()
-        self.learner.save()
+        self.learner.save(final=True)
