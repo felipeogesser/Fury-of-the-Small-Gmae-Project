@@ -28,7 +28,7 @@ typedef struct Button {
 
 } Button;
 
-typedef struct DrawerSlot {
+typedef struct ReserveSlot {
 
     General *general;
     float x;
@@ -36,7 +36,7 @@ typedef struct DrawerSlot {
     float w;
     float h;
 
-} DrawerSlot;
+} ReserveSlot;
 
 /*typedef struct EnemyBoard {
 

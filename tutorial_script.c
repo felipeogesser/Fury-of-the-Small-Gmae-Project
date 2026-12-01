@@ -25,22 +25,20 @@ static const TutorialStep deploy[] = {
         "On the right is the enemy. You always see their layout before you deploy, so use it.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_PLAN_PLAYER_HEADER, TUTORIAL_BOX_MIDDLE,
         "You must deploy exactly as many generals as the enemy has. This counter shows how many you have placed so far.", {{0}}},
-    {TUTORIAL_WAIT_DRAWER_OPEN, TUTORIAL_TARGET_PLAN_DRAWER_HANDLE, TUTORIAL_BOX_MIDDLE,
-        "Your generals wait in the reserve drawer. Click the bar at the bottom of the screen to open it.", {{0}}},
-    {TUTORIAL_WAIT_GENERAL_PLACED, TUTORIAL_TARGET_PLAN_PLAYER_GRID, TUTORIAL_BOX_TOP,
-        "Press and hold a general in the drawer, then drag him onto a square of your grid.", {{0}}},
+    {TUTORIAL_WAIT_GENERAL_PLACED, TUTORIAL_TARGET_PLAN_RESERVES, TUTORIAL_BOX_MIDDLE,
+        "Your generals wait in the reserves at the bottom of the screen. Press and hold one, then drag him onto a square of your grid.", {{0}}},
     {TUTORIAL_WAIT_GENERAL_INSPECTED, TUTORIAL_TARGET_PLAN_PLAYER_GRID, TUTORIAL_BOX_TOP,
         "Well placed. Now click a general once, without holding, to read his stats.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_PLAN_STATS, TUTORIAL_BOX_TOP,
         "These are the battalion's numbers. Watch the traits at the bottom: anti large troops hit cavalry half again as hard, armor piercing ignores half the armor, and shields block arrows from the front.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_PLAN_ENEMY_GRID, TUTORIAL_BOX_BOTTOM,
         "Enemy generals can be clicked too. Click the same general again or press Esc to close the panel.", {{0}}},
-    {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_PLAN_DRAWER, TUTORIAL_BOX_MIDDLE,
-        "To move a general, drag him to another square. Drag him back into the drawer to take him off the field.", {{0}}},
+    {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_PLAN_RESERVES, TUTORIAL_BOX_MIDDLE,
+        "To move a general, drag him to another square. Drag him back into the reserves to take him off the field.", {{0}}},
     {TUTORIAL_WAIT_ARMY_READY, TUTORIAL_TARGET_PLAN_PLAYER_HEADER, TUTORIAL_BOX_BOTTOM,
         "Now deploy the rest of your army until the counter matches the enemy.", {{0}}},
     {TUTORIAL_WAIT_SCENE_CHANGE, TUTORIAL_TARGET_PLAN_START_BUTTON, TUTORIAL_BOX_BOTTOM,
-        "Your army is ready. Press the start button in the middle of the table to begin the battle.", {{0}}}
+        "Your army is ready. Press Start battle at the bottom right to begin the battle.", {{0}}}
 };
 
 static const TutorialStep deploy_retry[] = {
@@ -112,7 +110,7 @@ static const TutorialStep farewell_won[] = {
         {{"Easy", "Then the campaign will suit you. The real enemies won't be this gentle."},
          {"A close call", "Close calls teach the most. Remember what turned the battle."}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_NONE, TUTORIAL_BOX_TOP,
-        "The generals you trained with are yours now. They'll be waiting in your drawer for the campaign.", {{0}}},
+        "The generals you trained with are yours now. They'll be waiting in your reserves for the campaign.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_STAGE_CURRENT, TUTORIAL_BOX_TOP,
         "This is where I leave you, commander. Ten battles stand between you and victory. Good luck out there.", {{0}}}
 };
@@ -125,7 +123,7 @@ static const TutorialStep farewell_spared[] = {
         {{"Frustrated", "Every commander starts there. You've seen how a battle flows, and that matters more than one result."},
          {"Ready for more", "Good. That stubbornness will carry you far."}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_NONE, TUTORIAL_BOX_TOP,
-        "The generals you trained with are yours now. They'll be waiting in your drawer for the campaign.", {{0}}},
+        "The generals you trained with are yours now. They'll be waiting in your reserves for the campaign.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_STAGE_CURRENT, TUTORIAL_BOX_TOP,
         "This is where I leave you, commander. Ten battles stand between you and victory. Good luck out there.", {{0}}}
 };

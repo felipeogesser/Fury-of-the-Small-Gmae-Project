@@ -104,7 +104,6 @@ static _Bool is_wait_done(enum TutorialWait wait) {
     unsigned int index = 0;
 
     switch (wait) {
-        case TUTORIAL_WAIT_DRAWER_OPEN: return battleplan_is_drawer_open();
         case TUTORIAL_WAIT_GENERAL_PLACED: return battleplan_deployed_count() > 0;
         case TUTORIAL_WAIT_GENERAL_INSPECTED: return battleplan_inspect_is_open();
         case TUTORIAL_WAIT_ARMY_READY: return battleplan_deployed_count() == battleplan_required_count();
@@ -123,8 +122,7 @@ static SDL_Rect target_rect(enum TutorialTarget target) {
         case TUTORIAL_TARGET_PLAN_PLAYER_GRID: return battleplan_area(BATTLEPLAN_AREA_PLAYER_GRID);
         case TUTORIAL_TARGET_PLAN_ENEMY_GRID: return battleplan_area(BATTLEPLAN_AREA_ENEMY_GRID);
         case TUTORIAL_TARGET_PLAN_PLAYER_HEADER: return battleplan_area(BATTLEPLAN_AREA_PLAYER_HEADER);
-        case TUTORIAL_TARGET_PLAN_DRAWER_HANDLE: return battleplan_area(BATTLEPLAN_AREA_DRAWER_HANDLE);
-        case TUTORIAL_TARGET_PLAN_DRAWER: return battleplan_area(BATTLEPLAN_AREA_DRAWER);
+        case TUTORIAL_TARGET_PLAN_RESERVES: return battleplan_area(BATTLEPLAN_AREA_RESERVES);
         case TUTORIAL_TARGET_PLAN_START_BUTTON: return battleplan_area(BATTLEPLAN_AREA_START_BUTTON);
         case TUTORIAL_TARGET_PLAN_STATS: return battleplan_inspect_is_open() ? battleplan_inspect_rect() : (SDL_Rect){0, 0, 0, 0};
         case TUTORIAL_TARGET_FIELD_POWER_BAR: return battlefield_hud_area(BATTLEFIELD_HUD_POWER_BAR);

@@ -14,7 +14,7 @@ static const Keybinding general_bindings[] = {
 static const Keybinding deployment_bindings[] = {
     {"Hold and drag", "Move a general"},
     {"Click a general", "Show the general's stats"},
-    {"Click the drawer", "Open or close the reserves"}
+    {"Drag the reserves", "Scroll when generals don't fit"}
 };
 
 static const Keybinding battle_bindings[] = {
