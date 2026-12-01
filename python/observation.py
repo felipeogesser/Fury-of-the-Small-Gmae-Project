@@ -1,8 +1,10 @@
 import numpy as np
 
 from actions import ORDER_FEATURE_DIM
-from config import DEST_GRID_X, DEST_GRID_Y, ENUM_SIZES, MAX_BATTALIONS, ROUTING_LIFECYCLE
+from config import DEST_GRID_X, DEST_GRID_Y, ENUM_SIZES, MAX_BATTALIONS, ROUTING_LIFECYCLE, TYPE_CAVALRY
 from geometry import crowding, facing_vectors, footprint, mirror_facing, present_of, sector
+from matchups import flank_advantage
+from influence import pressure_features
 
 RAW_FIELDS = [
     "morale",
@@ -58,7 +60,7 @@ SPATIAL_DIM = 9
 RATIO_DIM = 5
 ONEHOT_DIM = sum(ENUM_SIZES[name] + 1 for name in ENUM_FIELDS)
 ENTITY_DIM = SPATIAL_DIM + RATIO_DIM + len(RAW_FIELDS) + len(BOOL_FIELDS) + ONEHOT_DIM + ORDER_FEATURE_DIM
-ENEMY_PAIR_DIM = 20
+ENEMY_PAIR_DIM = 23
 FRIEND_PAIR_DIM = 8
 GLOBAL_DIM = 7
 DEST_CELLS = DEST_GRID_X * DEST_GRID_Y
@@ -181,6 +183,7 @@ def _army(snapshot, count, raw, normalizer):
         "large": snapshot["is_large"] > 0.5,
         "anti_large": snapshot["is_anti_large"] > 0.5,
         "ranged": snapshot["is_ranged"] > 0.5,
+        "cavalry": (snapshot["battalion_type"].astype(np.int64) == TYPE_CAVALRY) & (snapshot["is_ranged"] < 0.5),
         "routing": snapshot["lifecycle_state"].astype(np.int64) == ROUTING_LIFECYCLE,
     }
 
@@ -228,7 +231,7 @@ def _bearing(a, b):
     return dx, dy, distance, ahead, right
 
 
-def _enemy_pair(friend, enemy, info):
+def _enemy_pair(friend, enemy, info, edges):
     dx, dy, distance, ahead, right = _bearing(friend, enemy)
     my_sector, my_side = sector(
         friend["x"][:, None], friend["y"][:, None],
@@ -264,6 +267,9 @@ def _enemy_pair(friend, enemy, info):
         np.broadcast_to(enemy["routing"][None, :], dx.shape).astype(np.float64),
         is_my_target,
         targets_me,
+        edges[..., 0],
+        edges[..., 1],
+        edges[..., 2],
     ], axis=-1).astype(np.float32)
     mask = friend["present"][:, None] & enemy["present"][None, :]
     pair[~mask] = 0.0
@@ -318,11 +324,13 @@ def build_observations(snapshots, info, tick_fraction, normalizer, update_stats,
         observations.append({
             "friend": friend["features"],
             "enemy": enemy["features"],
-            "epair": _enemy_pair(friend, enemy, info),
+            "epair": _enemy_pair(friend, enemy, info, flank_advantage(snapshots[side], snapshots[1 - side])),
             "fpair": _friend_pair(friend, info),
             "glob": glob,
             "fmask": friend["present"],
             "emask": enemy["present"],
             "cmask": friend["present"] & friend["controllable"],
+            "lmask": friend["present"] & ~armies[side]["cavalry"],
+            "sectors": pressure_features(snapshots[side], snapshots[1 - side], info, mirror),
         })
     return observations
