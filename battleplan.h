@@ -9,8 +9,7 @@ enum BattleplanArea {
     BATTLEPLAN_AREA_ENEMY_GRID,
     BATTLEPLAN_AREA_PLAYER_HEADER,
     BATTLEPLAN_AREA_ENEMY_HEADER,
-    BATTLEPLAN_AREA_DRAWER_HANDLE,
-    BATTLEPLAN_AREA_DRAWER,
+    BATTLEPLAN_AREA_RESERVES,
     BATTLEPLAN_AREA_START_BUTTON,
     BATTLEPLAN_AREA_BACK_BUTTON
 };
@@ -26,8 +25,6 @@ void battleplan_render(void);
 void battleplan_destroy(void);
 
 SDL_Rect battleplan_area(enum BattleplanArea area);
-
-_Bool battleplan_is_drawer_open(void);
 
 unsigned int battleplan_deployed_count(void);
 

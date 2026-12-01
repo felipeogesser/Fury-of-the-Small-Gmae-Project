@@ -40,7 +40,7 @@
 enum Origin {
     NO_ORIGIN = -1,
     GRID,
-    DRAWER
+    RESERVES
 };
 
 typedef struct DragPayload {
@@ -58,11 +58,11 @@ DragPayload drag_payload = {0};
 static void booleans_init(void);
 static void variables_init(void);
 //static void enemy_board_init(void);
-static void set_drawer_slot_generals_index(General *general);
+static void set_reserve_slot_generals_index(General *general);
 static void set_minimal_general_sprite_and_animation_data(General *general, unsigned int general_count);
 static void handle_mouse_left_button(void);
 static signed int check_if_dragging_general_out_of_grid(void);
-static void check_if_dragging_general_out_of_drawer(void);
+static void check_if_dragging_general_out_of_reserves(void);
 static void on_mouse_left_click(void);
 static void on_left_mouse_release(void);
 static void clear_payload(DragPayload *payload);
@@ -70,17 +70,19 @@ static void battleplan_render_deployment_area(SDL_Renderer *renderer);
 static void render_board_grid(SDL_Rect area, SDL_Color ink);
 static void render_board_headers(void);
 static void render_count_notice(void);
-static void battleplan_render_general_drawer(SDL_Renderer *renderer);
-static void render_drawer_generals(SDL_Renderer *renderer);
+static void render_reserves(SDL_Renderer *renderer);
+static _Bool is_point_inside(signed int x, signed int y, SDL_Rect rect);
+static signed int reserves_visible_count(void);
+static signed int reserves_max_scroll(void);
+static signed int reserves_clamped_scroll(signed int scroll);
+static SDL_Rect reserves_slot_rect(signed int visible_index);
+static General *reserves_general_at(signed int x, signed int y);
 static void render_grid_generals(SDL_Renderer *renderer);
 static void render_enemy_grid_generals(SDL_Renderer *renderer);
 static void render_dragged_general(SDL_Renderer *renderer);
-static void open_general_drawer(float dt);
-static void close_general_drawer(float dt);
-static float ease_out_elastic(float x);
 static void place_general_on_grid(General **grid_cell, General **general_to_place);
 static void swap_generals(General **general_in_grid, DragPayload *payload);
-static void insert_general_into_drawer(General **general_to_insert);
+static void insert_general_into_reserves(General **general_to_insert);
 static GeneralPayload *save_battleplan_placement(General *(*batt_grid)[GRID_DIMENSION_Y], unsigned int general_count, _Bool is_enemy_army);
 static _Bool grid_is_empty(void);
 static _Bool grids_has_same_general_count(void);
@@ -94,19 +96,12 @@ static Battleplan battleplan = {0};
 
 
 
-static SDL_Rect drawer_handle = {0};
-static SDL_Rect drawer = {0};
-
 static _Bool left_mouse_pressed = false;
 static _Bool holding_mouse = false;
-static _Bool open_drawer = false;
-static _Bool close_drawer = false;
-static _Bool drawer_opened = false;
-static _Bool drawer_closed = true;
-static _Bool mouse_panning_drawer = false;
+static _Bool is_panning_reserves = false;
 static _Bool dragging_general = false;
 static _Bool is_general_released_inside_deploy_area = false;
-static _Bool is_general_released_inside_drawer = false;
+static _Bool is_general_released_inside_reserves = false;
 static _Bool try_once = true;
 static _Bool general_placement_valid = false;
 static _Bool button_main_menu_clicked = false;
@@ -121,9 +116,6 @@ static unsigned int mouse_left_button_holding_down_counter = 0;
 static signed int mouse_x = 0;
 static signed int mouse_y = 0;
 static float mouse_dragging_origin_x = 0.0f;
-
-static float elapsed = 0.0f;
-static float duration = 1.5f;
 
 #define COUNT_SHAKE_DURATION 0.55f
 #define COUNT_SHAKE_AMPLITUDE 12.0f
@@ -154,17 +146,33 @@ static SDL_Rect enemy_deployment_area = {
     grid_cell_width_y * GRID_DIMENSION_Y
 };
 
-static DrawerSlot drawer_slot[INVENTORY_CAPACITY];
-
-#define DRAWER_HANDLE_THICKNESS 40
+static ReserveSlot reserve_slot[INVENTORY_CAPACITY];
 
 #define GENERAL_SCREEN_WIDTH 100
 #define GENERAL_SCREEN_HEIGHT 100
 
-static signed int const drawer_padding_y = 25;
-static signed int const padding_between_generals_x = GENERAL_SCREEN_WIDTH + 50;
+#define RESERVES_TOP 815
+#define RESERVES_SIDE_WIDTH 320
+#define RESERVES_INNER_PADDING 25
+#define RESERVES_SLOT_TOP (RESERVES_TOP + 50)
+#define RESERVES_SPACING (GENERAL_SCREEN_WIDTH + 50)
+#define RESERVES_BUTTON_HEIGHT 68
 
-static signed int pan_offset = 0;
+static const SDL_Rect reserves_bar = {
+    0,
+    RESERVES_TOP,
+    (signed int)WINDOW_SIZE_X,
+    (signed int)WINDOW_SIZE_Y - RESERVES_TOP
+};
+
+static const SDL_Rect reserves_view = {
+    RESERVES_SIDE_WIDTH,
+    RESERVES_TOP,
+    (signed int)WINDOW_SIZE_X - 2 * RESERVES_SIDE_WIDTH,
+    (signed int)WINDOW_SIZE_Y - RESERVES_TOP
+};
+
+static signed int reserves_scroll = 0;
 
 void battleplan_init(void) {
 
@@ -173,21 +181,6 @@ void battleplan_init(void) {
     variables_init();
     animation_init();
     battleplan_inspect_reset();
-
-    signed int drawer_compartment_size = 200;
-    drawer = (SDL_Rect){
-        0,
-        (signed int)WINDOW_SIZE_Y,
-        (signed int)WINDOW_SIZE_X,
-        drawer_compartment_size
-    };
-
-    drawer_handle = (SDL_Rect){
-        0,
-        (signed int)WINDOW_SIZE_Y - DRAWER_HANDLE_THICKNESS,
-        (signed int)WINDOW_SIZE_X,
-        DRAWER_HANDLE_THICKNESS
-    };
 
     SDL_Renderer *renderer = engine.renderer;
 
@@ -209,14 +202,15 @@ void battleplan_init(void) {
     battleplan.background.b = 95;
     battleplan.background.a = 255;
 
-    back_button = ui_button(170, (int)WINDOW_SIZE_Y - 110, 240, 60, "Back", true);
-    start_button = ui_button((int)WINDOW_SIZE_X / 2, (int)WINDOW_SIZE_Y - 120, 320, 70, "Start battle", true);
+    const signed int button_y = RESERVES_TOP + (reserves_bar.h - RESERVES_BUTTON_HEIGHT) / 2;
+    back_button = ui_button(RESERVES_SIDE_WIDTH / 2, button_y, 240, RESERVES_BUTTON_HEIGHT, "Back", true);
+    start_button = ui_button((signed int)WINDOW_SIZE_X - RESERVES_SIDE_WIDTH / 2, button_y, 260, RESERVES_BUTTON_HEIGHT, "Start battle", true);
 
     if (!engine.has_program_been_initialized_with_ai_bypass) {
 
         clear_payload(&drag_payload);
         battleplan.player_inventory_general = inventory_init();
-        set_drawer_slot_generals_index(battleplan.player_inventory_general);
+        set_reserve_slot_generals_index(battleplan.player_inventory_general);
 
         stage_enemy_load(&battleplan);
 
@@ -242,16 +236,14 @@ void battleplan_input(SDL_Event *e) {
 
     if (battle_launch_is_active()) return;
 
-    if (drawer_closed) {
-        back_button.is_enabled = !is_exit_locked;
-        if (ui_button_event(&back_button, e)) {
-            button_main_menu_clicked = true;
-            return;
-        }
-        if (ui_button_event(&start_button, e)) {
-            button_init_battle_clicked = true;
-            return;
-        }
+    back_button.is_enabled = !is_exit_locked;
+    if (ui_button_event(&back_button, e)) {
+        button_main_menu_clicked = true;
+        return;
+    }
+    if (ui_button_event(&start_button, e)) {
+        button_init_battle_clicked = true;
+        return;
     }
 
     if (battleplan_inspect_input(e)) return;
@@ -328,32 +320,22 @@ void battleplan_update(float dt) {
     if (count_notice_time > 0.0f) count_notice_time = fmaxf(count_notice_time - dt, 0.0f);
 
     handle_mouse_left_button();
-
-    if (open_drawer) {
-
-        open_general_drawer(dt);
-
-    }
-
-    if (close_drawer) {
-
-        close_general_drawer(dt);
-
-    }
+    reserves_scroll = reserves_clamped_scroll(reserves_scroll);
 
     //(void)animation_tick();
-    
-    void *general = drawer_slot[0].general;
-    animation_update(
-        general,
-        sizeof(General),
-        engine.inventory->general_count,
-        general_field_table,
-        G_ANIM_FIELD,
-        G_SPRITE_FIELD
-    );
 
-    general = battleplan.stage_enemy_general;
+    if (!engine.has_program_been_initialized_with_ai_bypass) {
+        animation_update(
+            battleplan.player_inventory_general,
+            sizeof(General),
+            engine.inventory->general_count,
+            general_field_table,
+            G_ANIM_FIELD,
+            G_SPRITE_FIELD
+        );
+    }
+
+    void *general = battleplan.stage_enemy_general;
         animation_update(
         general,
         sizeof(General),
@@ -390,10 +372,10 @@ void battleplan_render(void) {
 
     battleplan_render_deployment_area(renderer);
     render_board_headers();
+    render_reserves(renderer);
     back_button.is_enabled = !is_exit_locked;
     ui_button_render(&back_button);
     ui_button_render(&start_button);
-    battleplan_render_general_drawer(renderer);
 
 
     if (drag_payload.general != NULL) {
@@ -436,14 +418,10 @@ static void booleans_init(void) {
 
     left_mouse_pressed = false;
     holding_mouse = false;
-    open_drawer = false;
-    close_drawer = false;
-    drawer_opened = false;
-    drawer_closed = true;
-    mouse_panning_drawer = false;
+    is_panning_reserves = false;
     dragging_general = false;
     is_general_released_inside_deploy_area = false;
-    is_general_released_inside_drawer = false;
+    is_general_released_inside_reserves = false;
     try_once = true;
     general_placement_valid = false;
     button_main_menu_clicked = false;
@@ -459,16 +437,15 @@ static void variables_init(void) {
     mouse_x = 0;
     mouse_y = 0;
     mouse_dragging_origin_x = 0.0f;
-    elapsed = 0.0f;
-    pan_offset = 0;
+    reserves_scroll = 0;
     count_shake_time = 0.0f;
     count_notice_time = 0.0f;
 
-    DrawerSlot empty_drawer_slot = {
+    ReserveSlot empty_reserve_slot = {
         NULL, 0, 0, 0, 0
     };
     for (unsigned int i = 0; i < INVENTORY_CAPACITY; i++) {
-        drawer_slot[i] = empty_drawer_slot;
+        reserve_slot[i] = empty_reserve_slot;
     }
 
 }
@@ -569,34 +546,13 @@ static void on_mouse_left_click(void) {
     
     left_mouse_pressed = true;
 
-
-    if (drawer_closed) {
-
-        open_drawer =
-            mouse_x >= drawer_handle.x &&
-            mouse_x <  drawer_handle.x + drawer_handle.w &&
-            mouse_y >= drawer_handle.y &&
-            mouse_y <  drawer_handle.y + drawer_handle.h;
-
-    }
-
-    if (drawer_opened) {
-
-        close_drawer =
-            mouse_x >= drawer_handle.x &&
-            mouse_x <  drawer_handle.x + drawer_handle.w &&
-            mouse_y >= drawer_handle.y &&
-            mouse_y <  drawer_handle.y + drawer_handle.h;
-
-    }
-
 }
 
 static void on_left_mouse_release(void) {
 
     left_mouse_pressed = false;
     holding_mouse = false;
-    mouse_panning_drawer = false;
+    is_panning_reserves = false;
     try_once = true;
     mouse_dragging_origin_x = 0;
     mouse_left_button_holding_down_counter = 0;
@@ -611,15 +567,11 @@ static void on_left_mouse_release(void) {
             mouse_y >= deployment_area.y &&
             mouse_y <  deployment_area.y + deployment_area.h;
 
-        is_general_released_inside_drawer =
-            mouse_x >= drawer.x &&
-            mouse_x < drawer.x + drawer.w &&
-            mouse_y >= drawer.y &&
-            mouse_y < drawer.y + drawer.h;  
+        is_general_released_inside_reserves = is_point_inside(mouse_x, mouse_y, reserves_bar);
 
         general_placement_valid =
             is_general_released_inside_deploy_area ||
-            is_general_released_inside_drawer;
+            is_general_released_inside_reserves;
 
     }
 
@@ -633,19 +585,15 @@ static void handle_mouse_left_button(void) {
 
         if (try_once) {
             
-            mouse_dragging_origin_x = mouse_x - pan_offset;
-            mouse_panning_drawer =
-                mouse_x >= drawer.x &&
-                mouse_x <  drawer.x + drawer.w &&
-                mouse_y >= drawer.y &&
-                mouse_y <  drawer.y + drawer.h;
+            mouse_dragging_origin_x = (float)(mouse_x + reserves_scroll);
+            is_panning_reserves = is_point_inside(mouse_x, mouse_y, reserves_view) && reserves_max_scroll() > 0;
 
         }
 
         // panning through generals
-        if (mouse_panning_drawer && !dragging_general) {
+        if (is_panning_reserves && !dragging_general) {
 
-            pan_offset = mouse_x - mouse_dragging_origin_x;
+            reserves_scroll = reserves_clamped_scroll((signed int)mouse_dragging_origin_x - mouse_x);
 
         }
 
@@ -662,7 +610,7 @@ static void handle_mouse_left_button(void) {
             signed int return_value = 0;
             return_value = check_if_dragging_general_out_of_grid();
             if (return_value == -1) {
-                check_if_dragging_general_out_of_drawer();
+                check_if_dragging_general_out_of_reserves();
             }
             try_once = false;
 
@@ -692,7 +640,7 @@ static void handle_mouse_left_button(void) {
                         General **grid_cell = &battleplan.player_board.grid[column][row];
                         General **general_to_place = &drag_payload.general;
                         place_general_on_grid(grid_cell, general_to_place);
-                        if (drag_payload.origin == DRAWER) battleplan.player_board.general_count++;
+                        if (drag_payload.origin == RESERVES) battleplan.player_board.general_count++;
 
                     } else {
 
@@ -707,11 +655,11 @@ static void handle_mouse_left_button(void) {
 
                 }
 
-            } else if (is_general_released_inside_drawer) {
+            } else if (is_general_released_inside_reserves) {
                 
-                is_general_released_inside_drawer = false;
+                is_general_released_inside_reserves = false;
 
-                if (drag_payload.origin != DRAWER) {
+                if (drag_payload.origin != RESERVES) {
                     
                     signed int x = drag_payload.grid_cell_x;
                     signed int y = drag_payload.grid_cell_y;
@@ -719,7 +667,7 @@ static void handle_mouse_left_button(void) {
 
                         battleplan.player_board.grid[x][y] = NULL;
                         General **general = &drag_payload.general;
-                        insert_general_into_drawer(general);
+                        insert_general_into_reserves(general);
                         battleplan.player_board.general_count--;
 
                     } else {
@@ -730,7 +678,7 @@ static void handle_mouse_left_button(void) {
 
                     }
 
-                } else if (drag_payload.origin == DRAWER) {
+                } else if (drag_payload.origin == RESERVES) {
                     
                     drag_payload.general->render = true;
 
@@ -743,7 +691,7 @@ static void handle_mouse_left_button(void) {
             
             }
 
-        } else if (drag_payload.origin == DRAWER) {
+        } else if (drag_payload.origin == RESERVES) {
 
             drag_payload.general->render = true;
 
@@ -784,34 +732,18 @@ static signed int check_if_dragging_general_out_of_grid(void) {
 
 }
 
-static void check_if_dragging_general_out_of_drawer(void) {
 
-    signed int j = 0;
-    for (signed int i = 0; i < engine.inventory->general_count; i++){
-        
-        if (drawer_slot[i].general->render == false) {
-            j++;
-            continue;
-        }
+static void check_if_dragging_general_out_of_reserves(void) {
 
-        dragging_general =
-            mouse_x >= (i - j) * padding_between_generals_x + padding_between_generals_x - pan_offset &&
-            mouse_x <  GENERAL_SCREEN_WIDTH + (i - j) * padding_between_generals_x + padding_between_generals_x - pan_offset &&
-            mouse_y >= drawer_padding_y + drawer.y &&
-            mouse_y <  drawer_padding_y + drawer.y + drawer.h + GENERAL_SCREEN_HEIGHT;
+    General *general = reserves_general_at(mouse_x, mouse_y);
+    if (general == NULL) return;
 
-        if (dragging_general) {
-
-            drag_payload.origin = DRAWER;
-            drag_payload.general = drawer_slot[i].general;
-            drag_payload.general->render = false;
-            drag_payload.grid_cell_x = -1;
-            drag_payload.grid_cell_y = -1;
-            break;
-        
-        }
-    
-    }
+    dragging_general = true;
+    drag_payload.origin = RESERVES;
+    drag_payload.general = general;
+    drag_payload.general->render = false;
+    drag_payload.grid_cell_x = -1;
+    drag_payload.grid_cell_y = -1;
 
 }
 
@@ -923,75 +855,110 @@ static void render_count_notice(void) {
 
 }
 
-static void battleplan_render_general_drawer(SDL_Renderer *renderer) {
 
-    SDL_SetRenderDrawColor(
-        renderer,
-        54,
-        69,
-        79,
-        255
-    );
-    SDL_RenderFillRect(renderer, &drawer_handle);
+static _Bool is_point_inside(signed int x, signed int y, SDL_Rect rect) {
 
-    if (!drawer_closed) {
-
-        SDL_SetRenderDrawColor(
-            renderer,
-            18,
-            142,
-            58,
-            255
-        );
-        SDL_RenderFillRect(renderer, &drawer);
-
-        render_drawer_generals(renderer);
-
-    }
+    return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
 
 }
 
-static void render_drawer_generals(SDL_Renderer *renderer) {
+static signed int reserves_visible_count(void) {
 
-    Sprite (*sprites)[ANIMATION_COUNT] = engine.sprite_pack->sprite;
-    General *general = drawer_slot->general;
-    unsigned int mult = 0;
+    if (engine.inventory == NULL) return 0;
+
+    signed int count = 0;
+    for (unsigned int i = 0; i < engine.inventory->general_count; i++) {
+        if (reserve_slot[i].general != NULL && reserve_slot[i].general->render) count++;
+    }
+    return count;
+
+}
+
+static signed int reserves_content_width(void) {
+
+    const signed int count = reserves_visible_count();
+    return count > 0 ? (count - 1) * RESERVES_SPACING + GENERAL_SCREEN_WIDTH : 0;
+
+}
+
+static signed int reserves_max_scroll(void) {
+
+    const signed int room = reserves_view.w - 2 * RESERVES_INNER_PADDING;
+    const signed int overflow = reserves_content_width() - room;
+    return overflow > 0 ? overflow : 0;
+
+}
+
+static signed int reserves_clamped_scroll(signed int scroll) {
+
+    const signed int max_scroll = reserves_max_scroll();
+    if (scroll < 0) return 0;
+    if (scroll > max_scroll) return max_scroll;
+    return scroll;
+
+}
+
+static SDL_Rect reserves_slot_rect(signed int visible_index) {
+
+    const signed int first_x = reserves_max_scroll() > 0
+        ? reserves_view.x + RESERVES_INNER_PADDING - reserves_scroll
+        : reserves_view.x + (reserves_view.w - reserves_content_width()) / 2;
+    return (SDL_Rect){first_x + visible_index * RESERVES_SPACING, RESERVES_SLOT_TOP, GENERAL_SCREEN_WIDTH, GENERAL_SCREEN_HEIGHT};
+
+}
+
+static General *reserves_general_at(signed int x, signed int y) {
+
+    if (engine.inventory == NULL || !is_point_inside(x, y, reserves_view)) return NULL;
+
+    signed int visible_index = 0;
     for (unsigned int i = 0; i < engine.inventory->general_count; i++) {
 
-        if (general[i].render) {
-
-            Sprite *sprite = &sprites[general[i].sprite.type][general[i].anim.animation];
-            
-            signed int png_width = sprite->width;
-            signed int png_height = sprite->height;
-            signed int sprite_frame_width = png_width / sprite->frames_count;
-            signed int sprite_frame_height = png_height;
-
-            SDL_Rect sprite_slice = {
-                (sprite_frame_width * general[i].anim.current_frame),
-                0,
-                sprite_frame_width,
-                sprite_frame_height
-            };
-
-            SDL_Rect sprite_position = {
-                (signed int) mult * padding_between_generals_x + padding_between_generals_x - pan_offset - (float)GENERAL_SCREEN_HEIGHT * 1.5f,
-                (signed int) drawer_padding_y + drawer.y - (float)GENERAL_SCREEN_WIDTH * 1.5f,
-                (signed int) GENERAL_SCREEN_WIDTH * 4,
-                (signed int) GENERAL_SCREEN_HEIGHT * 4
-            };
-
-            const SDL_Rect *rect1 = &sprite_slice;
-            const SDL_Rect *rect2 = &sprite_position;
-
-            SDL_Texture *texture = sprite->texture;
-            SDL_RenderCopy(renderer, texture, rect1, rect2);
-        
-            mult++;
-
-        }
+        General *general = reserve_slot[i].general;
+        if (general == NULL || !general->render) continue;
+        if (is_point_inside(x, y, reserves_slot_rect(visible_index++))) return general;
 
     }
+
+    return NULL;
+
+}
+
+static void render_reserves(SDL_Renderer *renderer) {
+
+    ui_panel(reserves_bar);
+    ui_text(UI_FONT_SMALL, "Reserves", reserves_view.x + reserves_view.w / 2, RESERVES_TOP + 12, ui_color_muted, UI_ALIGN_CENTER);
+
+    if (reserves_visible_count() == 0) {
+        ui_text(UI_FONT_BODY, "All generals deployed", reserves_view.x + reserves_view.w / 2, RESERVES_SLOT_TOP + 30, ui_color_muted, UI_ALIGN_CENTER);
+        return;
+    }
+
+    Sprite (*sprites)[ANIMATION_COUNT] = engine.sprite_pack->sprite;
+    const SDL_Rect clip = {reserves_view.x, 0, reserves_view.w, (signed int)WINDOW_SIZE_Y};
+    SDL_RenderSetClipRect(renderer, &clip);
+
+    signed int visible_index = 0;
+    for (unsigned int i = 0; i < engine.inventory->general_count; i++) {
+
+        General *general = reserve_slot[i].general;
+        if (general == NULL || !general->render) continue;
+
+        Sprite *sprite = &sprites[general->sprite.type][general->anim.animation];
+        const signed int frame_width = sprite->width / sprite->frames_count;
+        const SDL_Rect sprite_slice = {frame_width * general->anim.current_frame, 0, frame_width, sprite->height};
+        const SDL_Rect slot = reserves_slot_rect(visible_index++);
+        const SDL_Rect sprite_position = {
+            slot.x - (signed int)(GENERAL_SCREEN_WIDTH * 1.5f),
+            slot.y - (signed int)(GENERAL_SCREEN_HEIGHT * 1.5f),
+            GENERAL_SCREEN_WIDTH * 4,
+            GENERAL_SCREEN_HEIGHT * 4
+        };
+        SDL_RenderCopy(renderer, sprite->texture, &sprite_slice, &sprite_position);
+
+    }
+
+    SDL_RenderSetClipRect(renderer, NULL);
 
 }
 
@@ -1145,73 +1112,7 @@ static void render_enemy_grid_generals(SDL_Renderer *renderer) {
 
 }
 
-static void open_general_drawer(float dt) {
-
-    float a = WINDOW_SIZE_Y - 200;
-    float b = WINDOW_SIZE_Y;
-
-    float t = elapsed / duration;
-    elapsed += dt;
-    float y = ease_out_elastic(t);
-
-    signed int result = (signed int)(b + (a - b) * y);
-    
-    drawer_handle.y = result - drawer_handle.h;
-    drawer.y = result;
-
-}
-
-static void close_general_drawer(float dt) {
-
-    float a = WINDOW_SIZE_Y - 200;
-    float b = WINDOW_SIZE_Y;
-    float t = elapsed / duration;
-    elapsed += dt;
-    float y = ease_out_elastic(t);
-
-    signed int result = (signed int)(a + (b - a) * y);
-    
-    drawer_handle.y = result - drawer_handle.h;
-    drawer.y = result;
-
-}
-
-static float ease_out_elastic(float x) {
-
-    if (x == 0.0f) {
-
-        drawer_closed = false;
-        drawer_opened = false;
-        return 0.0f;
-
-    }
-
-    if (x >= 1.0f) {
-
-        if (open_drawer) {
-
-            drawer_opened = true;
-            open_drawer = false;
-
-        }
-
-        if (close_drawer) {
-
-            drawer_closed = true;
-            close_drawer = false;
-
-        }
-
-        elapsed = 0.0f;
-        return 1.0f;
-
-    }
-
-    return powf(2.0f, (-10.0f * x)) * sinf((x * 10.0f - 0.75f) * 2.094395f) + 1.0f; //2.094395f is 2 * pi / 3 approximately
-
-}
-
-static void set_drawer_slot_generals_index(General *general) {
+static void set_reserve_slot_generals_index(General *general) {
 
     unsigned int index = 0;
     for (enum Rarity i = 0; i < RARITY_TYPES_COUNT; i++) {
@@ -1220,7 +1121,7 @@ static void set_drawer_slot_generals_index(General *general) {
 
             if (general[j].rarity == i) {
 
-                drawer_slot[index++].general = &general[j];
+                reserve_slot[index++].general = &general[j];
             
             }
         
@@ -1261,9 +1162,9 @@ static void swap_generals(General **general_in_grid, DragPayload *payload) {
 
     General **general_to_swap = &payload->general;
 
-    if (payload->origin == DRAWER) {
+    if (payload->origin == RESERVES) {
 
-        insert_general_into_drawer(general_in_grid);
+        insert_general_into_reserves(general_in_grid);
         place_general_on_grid(general_in_grid, general_to_swap);
     
     }
@@ -1281,7 +1182,7 @@ static void swap_generals(General **general_in_grid, DragPayload *payload) {
 
 }
 
-static void insert_general_into_drawer(General **general_to_insert) {
+static void insert_general_into_reserves(General **general_to_insert) {
 
     (*general_to_insert)->render = true;
     *general_to_insert = NULL;
@@ -1395,18 +1296,11 @@ SDL_Rect battleplan_area(enum BattleplanArea area) {
         case BATTLEPLAN_AREA_ENEMY_GRID: return enemy_deployment_area;
         case BATTLEPLAN_AREA_PLAYER_HEADER: return (SDL_Rect){deployment_area.x + deployment_area.w / 2 - 190, header_y, 380, 48};
         case BATTLEPLAN_AREA_ENEMY_HEADER: return (SDL_Rect){enemy_deployment_area.x + enemy_deployment_area.w / 2 - 190, header_y, 380, 48};
-        case BATTLEPLAN_AREA_DRAWER_HANDLE: return drawer_handle;
-        case BATTLEPLAN_AREA_DRAWER: return (SDL_Rect){drawer.x, drawer_handle.y, drawer.w, (signed int)WINDOW_SIZE_Y - drawer_handle.y};
+        case BATTLEPLAN_AREA_RESERVES: return reserves_bar;
         case BATTLEPLAN_AREA_START_BUTTON: return start_button.rect;
         case BATTLEPLAN_AREA_BACK_BUTTON: return back_button.rect;
         default: return (SDL_Rect){0, 0, 0, 0};
     }
-
-}
-
-_Bool battleplan_is_drawer_open(void) {
-
-    return drawer_opened;
 
 }
 
@@ -1437,27 +1331,8 @@ General *battleplan_general_at(int x, int y, _Bool *is_enemy) {
         return battleplan.enemy_board.grid[enemy_column][row];
     }
 
-    if (drawer_closed || engine.inventory == NULL) return NULL;
-
-    signed int hidden = 0;
-    for (signed int i = 0; i < (signed int)engine.inventory->general_count; i++) {
-
-        if (drawer_slot[i].general == NULL) continue;
-        if (drawer_slot[i].general->render == false) {
-            hidden++;
-            continue;
-        }
-
-        const signed int slot_x = (i - hidden) * padding_between_generals_x + padding_between_generals_x - pan_offset;
-        const signed int slot_y = drawer_padding_y + drawer.y;
-        if (x >= slot_x && x < slot_x + GENERAL_SCREEN_WIDTH && y >= slot_y && y < slot_y + drawer.h) {
-            *is_enemy = false;
-            return drawer_slot[i].general;
-        }
-
-    }
-
-    return NULL;
+    *is_enemy = false;
+    return reserves_general_at(x, y);
 
 }
 
