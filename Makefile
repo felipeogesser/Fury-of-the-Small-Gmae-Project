@@ -164,7 +164,9 @@ $(OUT_DEBUG): $(OBJ)
 	$(CC) $(OBJ) $(CFLAGS) $(SDLFLAGS) -lm -o $(OUT_DEBUG)
 
 %.o: %.c
-	$(CC) -c $< $(CFLAGS) $(SDLFLAGS)
+	$(CC) -c $< -MMD -MP $(CFLAGS) $(SDLFLAGS)
+
+-include $(OBJ:.o=.d)
 
 clean:
-	rm -f $(OBJ) $(OUT) $(OUT_DEBUG)
+	rm -f $(OBJ) $(OBJ:.o=.d) $(OUT) $(OUT_DEBUG)
