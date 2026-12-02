@@ -1,6 +1,7 @@
 #include "battlefield.h"
 #include "formed_line.h"
 #include "cavalry_impact.h"
+#include "charge_momentum.h"
 #include "battle_countdown.h"
 #include "battlefield_internal.h"
 #include "battlefield_grid.h"
@@ -147,6 +148,7 @@ void battlefield_init(void) {
     battle_step_reset();
     formed_line_reset();
     cavalry_impact_reset();
+    charge_momentum_reset();
     shared_memory_control_begin_battle(shared_memory_control_base_ptr, battalion_count);
     rng_begin_battle(shared_memory_control_episode_index(shared_memory_control_base_ptr));
     
