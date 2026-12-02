@@ -55,6 +55,7 @@ SRC = \
 	archer_aim.c \
 	unit_facing.c \
 	melee_wheel.c \
+	charge_momentum.c \
 	charge_state.c \
 	headless_policy.c \
 	battleplan.c \
@@ -91,6 +92,7 @@ SRC = \
 	mailbox.c \
 	mailroom.c \
 	main.c \
+	credits_panel.c \
 	main_menu.c \
 	maps.c \
 	memory_arena.c \
@@ -113,6 +115,7 @@ SRC = \
 	run_summary.c \
 	run_hearts.c \
 	loot_reveal.c \
+	glossary_panel.c \
 	inventory_panel.c \
 	general_card.c \
 	general_sheet.c \
@@ -120,6 +123,7 @@ SRC = \
 	save_file.c \
 	save_slots.c \
 	load_menu.c \
+	localization.c \
 	scene_handler.c \
 	scenery_paint.c \
 	scene_registry.c \
@@ -144,6 +148,7 @@ SRC = \
 	tutorial.c \
 	tutorial_dialog.c \
 	tutorial_script.c \
+	tutorial_script_portuguese.c \
 	window.c \
 
 OBJ = $(SRC:.c=.o)

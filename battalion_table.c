@@ -1,5 +1,6 @@
 #include "battalion_table.h"
 #include "charge_state.h"
+#include "charge_momentum.h"
 #include "headless_policy.h"
 #include "battalion_table_internal.h"
 #include "battalion_policy.h"
@@ -280,6 +281,7 @@ void battalion_table_update(const Spreadsheet *spreadsheet, Table *tables, signe
         send_order_to_general(tables, is_controllable, i);
 
         update_rally(tables, i, dt);
+        charge_momentum_track(tables, i, battalion_size, dt);
         
         enum BattalionMovementMode movement_state = tables->battalion_tables.friendly_dynamic.movement_state[i];
         const enum OrderType order_type = tables->battalion_order.type[i];
@@ -663,6 +665,7 @@ static _Bool check_if_battalion_can_charge(Table *tables, enum BattalionMovement
     if (tables->battalion_order.type[i] != ORDER_ATTACK) return false;
     if (tables->battalion_tables.friendly_static.is_ranged[i]) return false;
     if (is_engaged) return false;
+    if (!tables->battalion_tables.friendly_dynamic.is_charging[i] && !charge_momentum_ready(tables, i)) return false;
 
     _Bool is_charging = tables->battalion_tables.friendly_dynamic.is_charging[i];
     if (is_charging) return true;
