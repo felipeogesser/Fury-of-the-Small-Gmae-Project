@@ -1,4 +1,5 @@
 #include "load_menu.h"
+#include "localization.h"
 #include "audio.h"
 #include "engine_internal.h"
 #include "run.h"
@@ -22,7 +23,7 @@
 #define LOAD_ROW_STEP (LOAD_ROW_H + LOAD_ROW_GAP)
 #define LOAD_VISIBLE_ROWS 7
 #define LOAD_LIST_H (LOAD_VISIBLE_ROWS * LOAD_ROW_STEP - LOAD_ROW_GAP)
-#define LOAD_ROW_BUTTON_W 130
+#define LOAD_ROW_BUTTON_W 160
 #define LOAD_ROW_BUTTON_H 46
 #define LOAD_SCROLLBAR_W 8
 #define LOAD_FOOTER_H 62
@@ -147,9 +148,9 @@ void load_menu_init(void) {
     const SDL_Rect panel = panel_rect();
     const SDL_Rect confirm = confirm_rect();
     const int center_x = panel.x + panel.w / 2;
-    menu.back_button = ui_button(center_x, panel.y + panel.h - 40 - LOAD_FOOTER_H, 300, LOAD_FOOTER_H, "Back", true);
-    menu.confirm_delete_button = ui_button(confirm.x + confirm.w / 2 - 130, confirm.y + confirm.h - 40 - 56, 220, 56, "Delete", true);
-    menu.confirm_cancel_button = ui_button(confirm.x + confirm.w / 2 + 130, confirm.y + confirm.h - 40 - 56, 220, 56, "Cancel", true);
+    menu.back_button = ui_button(center_x, panel.y + panel.h - 40 - LOAD_FOOTER_H, 300, LOAD_FOOTER_H, localized(TEXT_BACK), true);
+    menu.confirm_delete_button = ui_button(confirm.x + confirm.w / 2 - 130, confirm.y + confirm.h - 40 - 56, 220, 56, localized(TEXT_DELETE), true);
+    menu.confirm_cancel_button = ui_button(confirm.x + confirm.w / 2 + 130, confirm.y + confirm.h - 40 - 56, 220, 56, localized(TEXT_CANCEL), true);
 
 }
 
@@ -160,7 +161,7 @@ static void open_run(size_t index) {
         scene_switch(scene);
         return;
     }
-    menu.notice = "That save could not be loaded. It may be damaged.";
+    menu.notice = localized(TEXT_SAVE_LOAD_FAILED);
     refresh();
 
 }
@@ -179,7 +180,7 @@ static void confirm_input(const SDL_Event *e) {
 
     if (ui_button_event(&menu.confirm_delete_button, e)) {
         menu.is_confirming = false;
-        menu.notice = save_delete_slot(menu.list.runs[menu.confirm_index].id) ? NULL : "That save could not be deleted.";
+        menu.notice = save_delete_slot(menu.list.runs[menu.confirm_index].id) ? NULL : localized(TEXT_SAVE_DELETE_FAILED);
         refresh();
     }
 
@@ -242,7 +243,7 @@ static void format_time(uint64_t ms, char *out, size_t out_size) {
 
     const time_t seconds = (time_t)(ms / 1000u);
     struct tm local;
-    if (localtime_r(&seconds, &local) == NULL || strftime(out, out_size, "%Y-%m-%d %H:%M", &local) == 0) snprintf(out, out_size, "unknown");
+    if (localtime_r(&seconds, &local) == NULL || strftime(out, out_size, "%Y-%m-%d %H:%M", &local) == 0) snprintf(out, out_size, "%s", localized(TEXT_UNKNOWN_DATE));
 
 }
 
@@ -275,12 +276,12 @@ static void render_row(size_t index) {
     char started[24];
     char played[24];
     char detail[96];
-    snprintf(title, sizeof(title), "Run %u", (unsigned int)run->id);
-    if (is_complete) snprintf(status, sizeof(status), "Completed");
-    else snprintf(status, sizeof(status), "Stage %u / %u", (unsigned int)run->stage + 1, RUN_STAGE_COUNT);
+    snprintf(title, sizeof(title), FORMAT_RUN_TITLE, (unsigned int)run->id);
+    if (is_complete) snprintf(status, sizeof(status), "%s", localized(TEXT_COMPLETED));
+    else snprintf(status, sizeof(status), FORMAT_STAGE_PROGRESS, (unsigned int)run->stage + 1, RUN_STAGE_COUNT);
     format_time(run->created_at, started, sizeof(started));
     format_time(run->last_played_at, played, sizeof(played));
-    snprintf(detail, sizeof(detail), "Last played %s   Started %s", played, started);
+    snprintf(detail, sizeof(detail), FORMAT_SAVE_DATES, played, started);
 
     const int text_x = row.x + 26;
     const int title_y = row.y + 12;
@@ -288,8 +289,8 @@ static void render_row(size_t index) {
     ui_text(UI_FONT_BODY, status, text_x + 170, title_y + (ui_font_height(UI_FONT_BUTTON) - ui_font_height(UI_FONT_BODY)) / 2, is_complete ? ui_color_success : ui_color_accent, UI_ALIGN_LEFT);
     ui_text(UI_FONT_SMALL, detail, text_x, row.y + row.h - 12 - ui_font_height(UI_FONT_SMALL), ui_color_muted, UI_ALIGN_LEFT);
 
-    render_row_button(index, LOAD_TARGET_LOAD, "Load");
-    render_row_button(index, LOAD_TARGET_DELETE, "Delete");
+    render_row_button(index, LOAD_TARGET_LOAD, localized(TEXT_LOAD));
+    render_row_button(index, LOAD_TARGET_DELETE, localized(TEXT_DELETE));
 
 }
 
@@ -313,7 +314,7 @@ static void render_list(void) {
     const SDL_Rect list = list_rect();
 
     if (menu.list.count == 0) {
-        ui_text(UI_FONT_BODY, "No saves yet. Start a new run from the main menu.", list.x + list.w / 2, list.y + list.h / 2 - ui_font_height(UI_FONT_BODY) / 2, ui_color_muted, UI_ALIGN_CENTER);
+        ui_text(UI_FONT_BODY, localized(TEXT_NO_SAVES), list.x + list.w / 2, list.y + list.h / 2 - ui_font_height(UI_FONT_BODY) / 2, ui_color_muted, UI_ALIGN_CENTER);
         return;
     }
 
@@ -338,9 +339,9 @@ static void render_confirm(void) {
     ui_fill((SDL_Rect){box.x, box.y, box.w, 5}, ui_color_danger);
 
     char title[48];
-    snprintf(title, sizeof(title), "Delete Run %u?", (unsigned int)run->id);
+    snprintf(title, sizeof(title), FORMAT_DELETE_RUN, (unsigned int)run->id);
     ui_text(UI_FONT_HEADING, title, box.x + box.w / 2, box.y + 36, ui_color_text, UI_ALIGN_CENTER);
-    ui_text(UI_FONT_BODY, "This save will be gone for good.", box.x + box.w / 2, box.y + 104, ui_color_muted, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_BODY, localized(TEXT_SAVE_GONE_FOR_GOOD), box.x + box.w / 2, box.y + 104, ui_color_muted, UI_ALIGN_CENTER);
 
     ui_button_render(&menu.confirm_delete_button);
     ui_frame(menu.confirm_delete_button.rect, ui_color_danger, 2);
@@ -354,10 +355,11 @@ void load_menu_render(void) {
 
     const SDL_Rect panel = panel_rect();
     ui_panel(panel);
-    ui_text(UI_FONT_HEADING, "Load game", panel.x + panel.w / 2, panel.y + 36, ui_color_accent, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_HEADING, localized(TEXT_LOAD_GAME), panel.x + panel.w / 2, panel.y + 36, ui_color_accent, UI_ALIGN_CENTER);
 
     char count[48];
-    snprintf(count, sizeof(count), menu.list.count == 1 ? "%zu save" : "%zu saves", menu.list.count);
+    if (menu.list.count == 1) snprintf(count, sizeof(count), FORMAT_ONE_SAVE, menu.list.count);
+    else snprintf(count, sizeof(count), FORMAT_MANY_SAVES, menu.list.count);
     ui_text(UI_FONT_SMALL, count, panel.x + panel.w - LOAD_PAD, panel.y + LOAD_LIST_TOP - 30, ui_color_muted, UI_ALIGN_RIGHT);
     if (menu.notice != NULL) ui_text(UI_FONT_SMALL, menu.notice, panel.x + LOAD_PAD, panel.y + LOAD_LIST_TOP - 30, ui_color_danger, UI_ALIGN_LEFT);
 

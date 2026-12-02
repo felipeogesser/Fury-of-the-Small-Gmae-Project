@@ -71,7 +71,7 @@ typedef struct TutorialChapterScript {
 
 } TutorialChapterScript;
 
-extern const char *const tutorial_speaker;
+const char *tutorial_speaker(void);
 
 const TutorialChapterScript *tutorial_chapter_script(enum TutorialChapter chapter);
 

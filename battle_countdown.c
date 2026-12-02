@@ -1,4 +1,5 @@
 #include "battle_countdown.h"
+#include "localization.h"
 #include "audio.h"
 #include "engine_internal.h"
 #include "ui.h"
@@ -37,7 +38,7 @@ void battle_countdown_render(void) {
     char count[8];
     snprintf(count, sizeof(count), "%d", (int)ceilf(remaining));
 
-    const char *title = "Get ready";
+    const char *title = localized(TEXT_GET_READY);
     const int title_h = ui_font_height(UI_FONT_HEADING);
     const int count_h = ui_font_height(UI_FONT_TITLE);
     const int w = ui_text_width(UI_FONT_HEADING, title) + 120;

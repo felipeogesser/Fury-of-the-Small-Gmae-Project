@@ -1,4 +1,5 @@
 #include "battlefield_power_bar.h"
+#include "localization.h"
 #include "army_health.h"
 #include "ui.h"
 #include "window_settings.h"
@@ -28,9 +29,9 @@ void battlefield_power_bar_render(const Table *left_tables, const Table *right_t
     ui_panel(plate);
 
     const int text_y = plate.y + 8;
-    ui_text(UI_FONT_SMALL, "Left army", plate.x + POWER_PAD, text_y, left_color, UI_ALIGN_LEFT);
-    ui_text(UI_FONT_SMALL, "Balance of power", plate.x + plate.w / 2, text_y, ui_color_muted, UI_ALIGN_CENTER);
-    ui_text(UI_FONT_SMALL, "Right army", plate.x + plate.w - POWER_PAD, text_y, right_color, UI_ALIGN_RIGHT);
+    ui_text(UI_FONT_SMALL, localized(TEXT_LEFT_ARMY), plate.x + POWER_PAD, text_y, left_color, UI_ALIGN_LEFT);
+    ui_text(UI_FONT_SMALL, localized(TEXT_BALANCE_OF_POWER), plate.x + plate.w / 2, text_y, ui_color_muted, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_SMALL, localized(TEXT_RIGHT_ARMY), plate.x + plate.w - POWER_PAD, text_y, right_color, UI_ALIGN_RIGHT);
 
     const SDL_Rect bar = {plate.x + POWER_PAD, plate.y + plate.h - POWER_PAD - POWER_BAR_H, plate.w - 2 * POWER_PAD, POWER_BAR_H};
     const SDL_Rect inner = {bar.x + 2, bar.y + 2, bar.w - 4, bar.h - 4};

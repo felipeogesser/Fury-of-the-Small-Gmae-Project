@@ -1,4 +1,5 @@
 #include "general_card.h"
+#include "localization.h"
 #include "general_internal.h"
 #include "animation_types.h"
 #include "deployment_loader.h"
@@ -23,7 +24,7 @@ static _Bool is_known(enum GeneralType type) {
 
 const char *general_card_name(enum GeneralType type) {
 
-    if (!is_known(type)) return "Unknown";
+    if (!is_known(type)) return localized(TEXT_UNKNOWN_GENERAL);
     return general_sheet_type_name(spreadsheet_ptr->general_spreadsheet[type].battalion_type);
 
 }

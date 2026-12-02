@@ -1,4 +1,5 @@
 #include "inventory_panel.h"
+#include "localization.h"
 #include "engine_internal.h"
 #include "general_card.h"
 #include "inventory.h"
@@ -130,7 +131,7 @@ static void close_panel(void) {
 void inventory_panel_reset(void) {
 
     close_panel();
-    panel.button = ui_button((int)WINDOW_SIZE_X - 40 - BUTTON_W / 2, (int)WINDOW_SIZE_Y - 110, BUTTON_W, BUTTON_H, "Inventory", true);
+    panel.button = ui_button((int)WINDOW_SIZE_X - 40 - BUTTON_W / 2, (int)WINDOW_SIZE_Y - 110, BUTTON_W, BUTTON_H, localized(TEXT_INVENTORY), true);
 
 }
 
@@ -208,7 +209,7 @@ static void render_sheet(void) {
 
     if (panel.selected == NO_CARD) return;
     const SDL_Rect rect = sheet_rect();
-    general_card_render_sheet(inventory_type_at(panel.order[panel.selected]), rect.x, rect.y, "Your general");
+    general_card_render_sheet(inventory_type_at(panel.order[panel.selected]), rect.x, rect.y, localized(TEXT_YOUR_GENERAL));
 
 }
 
@@ -243,12 +244,13 @@ void inventory_panel_render(void) {
     ui_fill((SDL_Rect){outer.x, outer.y, outer.w, 5}, ui_color_accent);
     ui_frame(outer, ui_color_panel_edge, 2);
 
-    ui_text(UI_FONT_HEADING, "Your army", outer.x + PANEL_PAD, outer.y + 28, ui_color_accent, UI_ALIGN_LEFT);
+    ui_text(UI_FONT_HEADING, localized(TEXT_YOUR_ARMY), outer.x + PANEL_PAD, outer.y + 28, ui_color_accent, UI_ALIGN_LEFT);
 
     char count[48];
-    snprintf(count, sizeof(count), panel.count == 1 ? "%u general" : "%u generals", panel.count);
+    if (panel.count == 1) snprintf(count, sizeof(count), FORMAT_ONE_GENERAL, panel.count);
+    else snprintf(count, sizeof(count), FORMAT_MANY_GENERALS, panel.count);
     ui_text(UI_FONT_BODY, count, outer.x + outer.w - PANEL_PAD, outer.y + 40, ui_color_muted, UI_ALIGN_RIGHT);
-    ui_text(UI_FONT_SMALL, "Click a general to see its stats. Click outside to close.", outer.x + PANEL_PAD, outer.y + PANEL_GRID_TOP - 34, ui_color_muted, UI_ALIGN_LEFT);
+    ui_text(UI_FONT_SMALL, localized(TEXT_INVENTORY_HINT), outer.x + PANEL_PAD, outer.y + PANEL_GRID_TOP - 34, ui_color_muted, UI_ALIGN_LEFT);
 
     render_cards();
     render_sheet();

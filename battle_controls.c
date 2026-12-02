@@ -1,4 +1,5 @@
 #include "battle_controls.h"
+#include "localization.h"
 #include "engine_internal.h"
 #include "ui.h"
 #include "window_settings.h"
@@ -66,21 +67,21 @@ void battle_controls_render(void) {
     char state[32];
     SDL_Color color = ui_color_text;
     if (is_paused) {
-        snprintf(state, sizeof(state), "Paused");
+        snprintf(state, sizeof(state), "%s", localized(TEXT_PAUSED));
         const float pulse = 0.6f + 0.4f * sinf((float)SDL_GetTicks() * 0.006f);
         color = (SDL_Color){ui_color_accent.r, ui_color_accent.g, ui_color_accent.b, (Uint8)(255.0f * pulse)};
     } else {
-        snprintf(state, sizeof(state), "Speed %.0fx", (double)speeds[speed_index]);
+        snprintf(state, sizeof(state), FORMAT_BATTLE_SPEED, (double)speeds[speed_index]);
     }
 
     ui_text(UI_FONT_BUTTON, state, plate.x + plate.w / 2, plate.y + 8, color, UI_ALIGN_CENTER);
-    ui_text(UI_FONT_SMALL, "Space  1 2 3  H", plate.x + plate.w / 2, plate.y + plate.h - 8 - ui_font_height(UI_FONT_SMALL), ui_color_muted, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_SMALL, localized(TEXT_BATTLE_CONTROLS_HINT), plate.x + plate.w / 2, plate.y + plate.h - 8 - ui_font_height(UI_FONT_SMALL), ui_color_muted, UI_ALIGN_CENTER);
 
     if (is_paused) {
-        const int w = ui_text_width(UI_FONT_HEADING, "Paused") + 80;
+        const int w = ui_text_width(UI_FONT_HEADING, localized(TEXT_PAUSED)) + 80;
         const SDL_Rect banner = {((int)WINDOW_SIZE_X - w) / 2, 110, w, ui_font_height(UI_FONT_HEADING) + 24};
         ui_fill(banner, (SDL_Color){0, 0, 0, 130});
-        ui_text(UI_FONT_HEADING, "Paused", banner.x + banner.w / 2, banner.y + 12, color, UI_ALIGN_CENTER);
+        ui_text(UI_FONT_HEADING, localized(TEXT_PAUSED), banner.x + banner.w / 2, banner.y + 12, color, UI_ALIGN_CENTER);
     }
 
 }

@@ -1,9 +1,11 @@
 #include "battle_launch.h"
+#include "localization.h"
 #include "audio.h"
 #include "ui.h"
 #include "window_settings.h"
 #include <SDL2/SDL.h>
 #include <stdbool.h>
+#include <stdio.h>
 
 #define BATTLE_LAUNCH_FADE_OUT_MS 600u
 #define BATTLE_LAUNCH_LOADING_MS 1500u
@@ -93,11 +95,14 @@ static void render_black(float opacity) {
 
 static void render_loading_text(void) {
 
-    static const char *frames[] = {"Loading", "Loading.", "Loading..", "Loading..."};
-    const Uint32 frame = (phase_elapsed_ms() / BATTLE_LAUNCH_DOT_MS) % 4u;
-    const int x = ((int)WINDOW_SIZE_X - ui_text_width(UI_FONT_HEADING, frames[3])) / 2;
+    const int dots = (int)((phase_elapsed_ms() / BATTLE_LAUNCH_DOT_MS) % 4u);
+    char full[64];
+    char frame[64];
+    snprintf(full, sizeof(full), "%s...", localized(TEXT_LOADING));
+    snprintf(frame, sizeof(frame), "%s%.*s", localized(TEXT_LOADING), dots, "...");
+    const int x = ((int)WINDOW_SIZE_X - ui_text_width(UI_FONT_HEADING, full)) / 2;
     const int y = ((int)WINDOW_SIZE_Y - ui_font_height(UI_FONT_HEADING)) / 2;
-    ui_text(UI_FONT_HEADING, frames[frame], x, y, ui_color_text, UI_ALIGN_LEFT);
+    ui_text(UI_FONT_HEADING, frame, x, y, ui_color_text, UI_ALIGN_LEFT);
 
 }
 

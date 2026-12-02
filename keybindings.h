@@ -1,18 +1,20 @@
 #ifndef KEYBINDINGS_H
 #define KEYBINDINGS_H
 
+#include "localization.h"
 #include <SDL2/SDL.h>
 
 typedef struct Keybinding {
 
     const char *key;
-    const char *action;
+    enum Text key_text;
+    enum Text action;
 
 } Keybinding;
 
 typedef struct KeybindingGroup {
 
-    const char *title;
+    enum Text title;
     const Keybinding *bindings;
     unsigned int count;
 

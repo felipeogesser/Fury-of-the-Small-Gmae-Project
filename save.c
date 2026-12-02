@@ -146,6 +146,7 @@ enum Scene save_open_slot(uint32_t id) {
     save_slots_write(&run);
     session.current = run;
     session.has_current = true;
+    tutorial_set_finished(true);
 
     inventory_set_starting_army((enum StartingArmy)run.starting_army);
     restore_inventory(&run);

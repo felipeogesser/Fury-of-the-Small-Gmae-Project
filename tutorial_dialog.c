@@ -173,8 +173,10 @@ static void render_text(const TutorialDialogView *view, const TutorialDialogLayo
             continue;
         }
 
+        unsigned int visible = typed;
+        while (visible > start && ((unsigned char)view->text[visible] & 0xC0u) == 0x80u) visible--;
         char prefix[DIALOG_LINE_BUFFER];
-        copy_span(prefix, view->text, start, typed - start);
+        copy_span(prefix, view->text, start, visible - start);
         const SDL_Rect clip = {layout->text_x, y, ui_text_width(UI_FONT_BODY, prefix), line_h};
         SDL_RenderSetClipRect(engine.renderer, &clip);
         ui_text(UI_FONT_BODY, buffer, layout->text_x, y, ui_color_text, UI_ALIGN_LEFT);
