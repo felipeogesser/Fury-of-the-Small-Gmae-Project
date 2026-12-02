@@ -1,6 +1,18 @@
 CC = gcc
 
+ifeq ($(OS),Windows_NT)
+CFLAGS_RELEASE = -O2
+SANITIZE =
+PLATFORM_LIBS = -lpthread
+RESOURCE = windows/game_res.o
+EXE = .exe
+else
 CFLAGS_RELEASE = -O2 -march=native
+SANITIZE = -fsanitize=address,undefined
+PLATFORM_LIBS =
+RESOURCE =
+EXE =
+endif
 
 CFLAGS_DEBUG = -g3 -O0 \
 -Wall -Wextra -Wpedantic \
@@ -16,7 +28,7 @@ CFLAGS_DEBUG = -g3 -O0 \
 -Warray-bounds \
 -Wimplicit-fallthrough \
 -Werror=return-type \
--fsanitize=address,undefined \
+$(SANITIZE) \
 -fno-omit-frame-pointer \
 -fno-common \
 -fstack-protector-strong
@@ -99,6 +111,8 @@ SRC = \
 	morale.c \
 	morale_policy.c \
 	peripherals.c \
+	platform_posix.c \
+	platform_windows.c \
 	player.c \
 	player_collision.c \
 	position.c \
@@ -153,8 +167,8 @@ SRC = \
 
 OBJ = $(SRC:.c=.o)
 
-OUT = game
-OUT_DEBUG = game_debug
+OUT = game$(EXE)
+OUT_DEBUG = game_debug$(EXE)
 
 release: CFLAGS = $(CFLAGS_RELEASE)
 release: $(OUT)
@@ -162,11 +176,14 @@ release: $(OUT)
 debug: CFLAGS = $(CFLAGS_DEBUG)
 debug: $(OUT_DEBUG)
 
-$(OUT): $(OBJ)
-	$(CC) $(OBJ) $(CFLAGS) $(SDLFLAGS) -lm -o $(OUT)
+$(OUT): $(OBJ) $(RESOURCE)
+	$(CC) $(OBJ) $(RESOURCE) $(CFLAGS) $(SDLFLAGS) -lm $(PLATFORM_LIBS) -o $(OUT)
 
-$(OUT_DEBUG): $(OBJ)
-	$(CC) $(OBJ) $(CFLAGS) $(SDLFLAGS) -lm -o $(OUT_DEBUG)
+$(OUT_DEBUG): $(OBJ) $(RESOURCE)
+	$(CC) $(OBJ) $(RESOURCE) $(CFLAGS) $(SDLFLAGS) -lm $(PLATFORM_LIBS) -o $(OUT_DEBUG)
+
+windows/game_res.o: windows/game.rc windows/game.manifest
+	windres --include-dir windows windows/game.rc -O coff -o windows/game_res.o
 
 %.o: %.c
 	$(CC) -c $< -MMD -MP $(CFLAGS) $(SDLFLAGS)
@@ -174,4 +191,4 @@ $(OUT_DEBUG): $(OBJ)
 -include $(OBJ:.o=.d)
 
 clean:
-	rm -f $(OBJ) $(OBJ:.o=.d) $(OUT) $(OUT_DEBUG)
+	rm -f $(OBJ) $(OBJ:.o=.d) $(OUT) $(OUT_DEBUG) $(RESOURCE)

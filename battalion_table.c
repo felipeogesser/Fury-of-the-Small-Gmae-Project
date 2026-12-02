@@ -1,6 +1,7 @@
 #include "battalion_table.h"
 #include "charge_state.h"
 #include "charge_momentum.h"
+#include "cavalry_impact.h"
 #include "headless_policy.h"
 #include "battalion_table_internal.h"
 #include "battalion_policy.h"
@@ -288,8 +289,11 @@ void battalion_table_update(const Spreadsheet *spreadsheet, Table *tables, signe
         const _Bool keeps_fighting = (movement_state == FIGHTING) & (order_type == ORDER_ATTACK) & check_if_battalion_has_contact(tables, i, battalion_size);
         if (movement_state == CHARGING) {
 
-            _Bool is_charging = evaluate_charge_timer(&tables->battalion_tables.friendly_dynamic.charge_timer[i], dt) & !is_charge_broken(tables, i, battalion_count);
+            const _Bool is_broken = is_charge_broken(tables, i, battalion_count);
+            const _Bool has_landed = cavalry_impact_has_landed(tables, i);
+            _Bool is_charging = evaluate_charge_timer(&tables->battalion_tables.friendly_dynamic.charge_timer[i], dt) & !is_broken & !has_landed;
             if (!is_charging) {
+                if (!is_broken) charge_momentum_land(tables, i);
                 tables->battalion_tables.friendly_dynamic.charge_timer[i] = 0.0f;
                 tables->battalion_tables.friendly_dynamic.is_charging[i] = false;
                 movement_state = FIGHTING;

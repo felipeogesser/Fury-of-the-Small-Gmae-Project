@@ -106,6 +106,7 @@ static const char *const texts[TEXT_COUNT][LANGUAGE_COUNT] = {
     [TEXT_RIGHT_ARMY] = {"Right army", "Exército direito"},
     [TEXT_BALANCE_OF_POWER] = {"Balance of power", "Equilíbrio de forças"},
     [TEXT_PAUSED] = {"Paused", "Pausado"},
+    [TEXT_GIVE_UP] = {"Give up", "Desistir"},
     [TEXT_BATTLE_CONTROLS_HINT] = {"Space  1 2 3  H", "Espaço  1 2 3  H"},
     [TEXT_LOADING] = {"Loading", "Carregando"},
     [TEXT_GET_READY] = {"Get ready", "Prepare-se"},

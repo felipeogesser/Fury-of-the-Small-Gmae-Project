@@ -1,4 +1,5 @@
 #include "init.h"
+#include "platform.h"
 #include "audio.h"
 #include "baking.h"
 #include "engine.h"
@@ -30,7 +31,8 @@ void init(_Bool is_ai_bypass_disabled) {
     engine_cleanup_install();
     data_baking_shared_memory();
     PythonProcessConfig python_config = {
-        .python_path = ".venv/bin/python",
+        .frozen_agent_path = PLATFORM_FROZEN_AGENT,
+        .python_path = PLATFORM_VENV_PYTHON,
         .script_path = "python/agent.py",
         .checkpoint_path = "checkpoints/latest.pt",
         .shared_name = memory_arena_shared_name(),

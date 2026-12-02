@@ -81,6 +81,12 @@ _Bool cavalry_impact_holds_fire(const Table *tables, unsigned int b) {
     return in_cooldown(own_side(tables), b);
 }
 
+_Bool cavalry_impact_has_landed(const Table *tables, unsigned int b) {
+    if (!impact_enabled() || b >= MAX_BATTALIONS) return false;
+    const ImpactSide *side = own_side(tables);
+    return side != NULL && side->spent[b] && side->timer[b] <= 0.0f;
+}
+
 void cavalry_impact_hold_orders(Table *tables, unsigned int battalion_count) {
     if (!impact_enabled()) return;
     ImpactSide *side = own_side(tables);

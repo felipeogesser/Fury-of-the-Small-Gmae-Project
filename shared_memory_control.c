@@ -1,14 +1,10 @@
 #include "shared_memory_control.h"
 #include "maps_internal.h"
 #include "memory_arena.h"
+#include "platform.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <limits.h>
-#include <linux/futex.h>
-#include <sys/syscall.h>
-#include <time.h>
-#include <unistd.h>
 
 #define SHORT_SPIN 64
 
@@ -36,14 +32,13 @@ static inline void cpu_relax(void) {
 
 static void signal_wait(const SignalLine *s, uint64_t seen, unsigned int timeout_ms) {
 
-    struct timespec timeout = { (time_t)(timeout_ms / 1000), (long)(timeout_ms % 1000) * 1000000L };
-    syscall(SYS_futex, (const uint32_t *)&s->value, FUTEX_WAIT, (uint32_t)seen, &timeout, NULL, 0);
+    platform_wait_while_equal((const uint32_t *)&s->value, (uint32_t)seen, timeout_ms);
 
 }
 
 static void signal_wake(SignalLine *s) {
 
-    syscall(SYS_futex, (uint32_t *)&s->value, FUTEX_WAKE, INT_MAX, NULL, NULL, 0);
+    platform_wake_all((uint32_t *)&s->value);
 
 }
 
@@ -61,7 +56,7 @@ SharedMemoryControl *shared_memory_control_create(void) {
     memset(control, 0, sizeof *control);
 
     control->header.magic = SHARED_MEMORY_MAGIC;
-    control->header.c_pid = (uint64_t)getpid();
+    control->header.c_pid = platform_process_id();
     control->header.control_size = sizeof *control;
 
     return control;

@@ -70,8 +70,9 @@ void game_loop(void) {
                 process_peripherals(window_running);
 
                 game->delta = BATTLE_TICK_DT;
-                const _Bool is_battle_held = tutorial_holds_battle() || battle_launch_is_active() || battle_countdown_holds(dt);
-                const float time_scale = is_battle_held ? 0.0f : battle_controls_time_scale();
+                const _Bool is_battle_over = shared_memory_control_episode_result(shared_memory_control_base_ptr) != EPISODE_RUNNING;
+                const _Bool is_battle_held = !is_battle_over && (tutorial_holds_battle() || battle_launch_is_active() || battle_countdown_holds(dt));
+                const float time_scale = is_battle_over ? 1.0f : is_battle_held ? 0.0f : battle_controls_time_scale();
                 audio_battle_paused(time_scale == 0.0f);
                 battle_step_accumulate(dt * time_scale, engine.is_ai_bypass_disabled);
 

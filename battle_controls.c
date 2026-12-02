@@ -1,6 +1,7 @@
 #include "battle_controls.h"
 #include "localization.h"
 #include "engine_internal.h"
+#include "shared_memory_control.h"
 #include "ui.h"
 #include "window_settings.h"
 #include <math.h>
@@ -10,22 +11,38 @@
 #define CONTROLS_PLATE_W 250
 #define CONTROLS_PLATE_H 70
 #define CONTROLS_MARGIN 20
+#define GIVE_UP_W 220
+#define GIVE_UP_H 70
 
 static const float speeds[] = {1.0f, 2.0f, 4.0f};
 
 static _Bool is_paused = false;
 static unsigned int speed_index = 0;
+static UiButton give_up_button = {0};
+
+static _Bool is_battle_running(void) {
+
+    return shared_memory_control_episode_result(shared_memory_control_base_ptr) == EPISODE_RUNNING;
+
+}
 
 void battle_controls_reset(void) {
 
     is_paused = false;
     speed_index = 0;
+    give_up_button = ui_button(CONTROLS_MARGIN + GIVE_UP_W / 2, 14, GIVE_UP_W, GIVE_UP_H, localized(TEXT_GIVE_UP), true);
 
 }
 
 _Bool battle_controls_input(const SDL_Event *e) {
 
     if (engine.has_program_been_initialized_with_ai_bypass) return false;
+
+    if (is_battle_running() && ui_button_event(&give_up_button, e)) {
+        shared_memory_control_set_episode_result(shared_memory_control_base_ptr, EPISODE_ENEMY_WON);
+        return true;
+    }
+
     if (e->type != SDL_KEYDOWN || e->key.repeat != 0) return false;
 
     switch (e->key.keysym.sym) {
@@ -60,6 +77,8 @@ SDL_Rect battle_controls_rect(void) {
 void battle_controls_render(void) {
 
     if (engine.has_program_been_initialized_with_ai_bypass) return;
+
+    if (is_battle_running()) ui_button_render(&give_up_button);
 
     const SDL_Rect plate = battle_controls_rect();
     ui_panel(plate);

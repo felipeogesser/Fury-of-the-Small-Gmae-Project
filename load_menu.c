@@ -1,4 +1,5 @@
 #include "load_menu.h"
+#include "platform.h"
 #include "localization.h"
 #include "audio.h"
 #include "engine_internal.h"
@@ -243,7 +244,7 @@ static void format_time(uint64_t ms, char *out, size_t out_size) {
 
     const time_t seconds = (time_t)(ms / 1000u);
     struct tm local;
-    if (localtime_r(&seconds, &local) == NULL || strftime(out, out_size, "%Y-%m-%d %H:%M", &local) == 0) snprintf(out, out_size, "%s", localized(TEXT_UNKNOWN_DATE));
+    if (!platform_local_time(seconds, &local) || strftime(out, out_size, "%Y-%m-%d %H:%M", &local) == 0) snprintf(out, out_size, "%s", localized(TEXT_UNKNOWN_DATE));
 
 }
 
