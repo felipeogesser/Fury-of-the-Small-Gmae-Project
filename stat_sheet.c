@@ -1,4 +1,5 @@
 #include "stat_sheet.h"
+#include "localization.h"
 #include "ui.h"
 #include <math.h>
 #include <stdarg.h>
@@ -151,6 +152,6 @@ void stat_sheet_render(const StatSheet *sheet, int panel_x, int panel_y) {
 
     ChipFlow flow = {x, x + w, x, y};
     for (unsigned int i = 0; i < sheet->chip_count; i++) render_chip(&flow, &sheet->chips[i]);
-    if (sheet->chip_count == 0) ui_text(UI_FONT_SMALL, sheet->empty_chips ? sheet->empty_chips : "No special traits", x, y + 2, ui_color_disabled, UI_ALIGN_LEFT);
+    if (sheet->chip_count == 0) ui_text(UI_FONT_SMALL, sheet->empty_chips ? sheet->empty_chips : localized(TEXT_NO_SPECIAL_TRAITS), x, y + 2, ui_color_disabled, UI_ALIGN_LEFT);
 
 }

@@ -1,4 +1,5 @@
 #include "battlefield_hud.h"
+#include "localization.h"
 #include "animation_types.h"
 #include "battalion_types.h"
 #include "battlefield_power_bar.h"
@@ -18,7 +19,7 @@
 #define HUD_MARGIN 20
 #define HUD_CARD_GAP 10
 #define HUD_CARD_W 124
-#define HUD_TAB_W 190
+#define HUD_TAB_W 240
 #define HUD_TAB_H 34
 #define HUD_TAB_GAP 18
 #define HUD_NO_CARD UINT32_MAX
@@ -229,7 +230,7 @@ static void render_tab(const Table *tables, enum HudSide side) {
     ui_frame(tab, is_active || is_hovered ? with_alpha(team, 200) : ui_color_panel_edge, 1);
 
     char label[48];
-    snprintf(label, sizeof(label), "%s  %u/%u", side == HUD_SIDE_PLAYER ? "Left army" : "Right army", present, hud_battalion_count);
+    snprintf(label, sizeof(label), "%s  %u/%u", localized(side == HUD_SIDE_PLAYER ? TEXT_LEFT_ARMY : TEXT_RIGHT_ARMY), present, hud_battalion_count);
     const int text_y = tab.y + (tab.h - ui_font_height(UI_FONT_SMALL)) / 2 - 1;
     ui_text(UI_FONT_SMALL, label, tab.x + tab.w / 2, text_y, is_active ? team : ui_color_muted, UI_ALIGN_CENTER);
 
@@ -262,12 +263,12 @@ static SDL_Color with_alpha(SDL_Color color, Uint8 alpha) {
 static const char *type_name(enum BattalionType type) {
 
     switch (type) {
-        case TEMPLAR: return "Templar";
-        case CAVALRY: return "Cavalry";
-        case GUARDSMEN: return "Guardsmen";
-        case SWORDSMEN: return "Swordsmen";
-        case ARCHERS: return "Archers";
-        default: return "Battalion";
+        case TEMPLAR: return localized(TEXT_TEMPLAR);
+        case CAVALRY: return localized(TEXT_CAVALRY);
+        case GUARDSMEN: return localized(TEXT_GUARDSMEN);
+        case SWORDSMEN: return localized(TEXT_SWORDSMEN);
+        case ARCHERS: return localized(TEXT_ARCHERS);
+        default: return localized(TEXT_BATTALION);
     }
 
 }
@@ -275,10 +276,10 @@ static const char *type_name(enum BattalionType type) {
 static const char *lifecycle_name(enum BattalionLifecycle state) {
 
     switch (state) {
-        case NORMAL: return "Steady";
-        case ROUTING: return "Routing";
-        case WITHDRAWN: return "Withdrawn";
-        case WIPED_OUT: return "Wiped out";
+        case NORMAL: return localized(TEXT_STEADY);
+        case ROUTING: return localized(TEXT_ROUTING);
+        case WITHDRAWN: return localized(TEXT_WITHDRAWN);
+        case WIPED_OUT: return localized(TEXT_WIPED_OUT);
         default: return "-";
     }
 
@@ -287,11 +288,11 @@ static const char *lifecycle_name(enum BattalionLifecycle state) {
 static const char *movement_name(enum BattalionMovementMode state) {
 
     switch (state) {
-        case STATIONARY: return "Holding";
-        case WALKING: return "Walking";
-        case RUNNING: return "Running";
-        case CHARGING: return "Charging";
-        case FIGHTING: return "Fighting";
+        case STATIONARY: return localized(TEXT_HOLDING);
+        case WALKING: return localized(TEXT_WALKING);
+        case RUNNING: return localized(TEXT_RUNNING);
+        case CHARGING: return localized(TEXT_CHARGING);
+        case FIGHTING: return localized(TEXT_FIGHTING);
         default: return "-";
     }
 
@@ -300,10 +301,10 @@ static const char *movement_name(enum BattalionMovementMode state) {
 static const char *morale_name(enum MoraleState state) {
 
     switch (state) {
-        case EAGER: return "Eager";
-        case CONFIDENT: return "Confident";
-        case WAVERING: return "Wavering";
-        case SHATTERED: return "Shattered";
+        case EAGER: return localized(TEXT_EAGER);
+        case CONFIDENT: return localized(TEXT_CONFIDENT);
+        case WAVERING: return localized(TEXT_WAVERING);
+        case SHATTERED: return localized(TEXT_SHATTERED);
         default: return "-";
     }
 
@@ -312,12 +313,12 @@ static const char *morale_name(enum MoraleState state) {
 static const char *fatigue_name(enum FatigueState state) {
 
     switch (state) {
-        case FRESH: return "Fresh";
-        case ACTIVE: return "Active";
-        case WINDED: return "Winded";
-        case TIRED: return "Tired";
-        case VERY_TIRED: return "Very tired";
-        case EXHAUSTED: return "Exhausted";
+        case FRESH: return localized(TEXT_FRESH);
+        case ACTIVE: return localized(TEXT_ACTIVE);
+        case WINDED: return localized(TEXT_WINDED);
+        case TIRED: return localized(TEXT_TIRED);
+        case VERY_TIRED: return localized(TEXT_VERY_TIRED);
+        case EXHAUSTED: return localized(TEXT_EXHAUSTED);
         default: return "-";
     }
 
@@ -390,7 +391,7 @@ static void render_card(const Table *tables, enum HudSide side, unsigned int ind
     } else if (lifecycle == ROUTING) {
         const SDL_Rect tag = {portrait.x, portrait.y + portrait.h - 22, portrait.w, 22};
         ui_fill(tag, (SDL_Color){0, 0, 0, 170});
-        ui_text(UI_FONT_SMALL, "Routing", view.x + view.w / 2, tag.y + 1, ui_color_accent, UI_ALIGN_CENTER);
+        ui_text(UI_FONT_SMALL, localized(TEXT_ROUTING), view.x + view.w / 2, tag.y + 1, ui_color_accent, UI_ALIGN_CENTER);
     }
 
     if (is_selected) ui_frame(body, ui_color_accent, 3);
@@ -409,7 +410,7 @@ static void render_detail(const Table *tables, enum HudSide side, unsigned int i
     StatSheet sheet = {0};
     sheet.title = type_name(type);
     sheet.team = side_color(side);
-    snprintf(sheet.subtitle, sizeof(sheet.subtitle), "%s  #%u", side == HUD_SIDE_PLAYER ? "Left army" : "Right army", index + 1);
+    snprintf(sheet.subtitle, sizeof(sheet.subtitle), "%s  #%u", localized(side == HUD_SIDE_PLAYER ? TEXT_LEFT_ARMY : TEXT_RIGHT_ARMY), index + 1);
 
     const float max_hp = bs->max_hp[index];
     const float hp = bd->hp[index] > 0.0f ? bd->hp[index] : 0.0f;
@@ -419,36 +420,36 @@ static void render_detail(const Table *tables, enum HudSide side, unsigned int i
     if (stamina_ratio < 0.0f) stamina_ratio = 0.0f;
     if (stamina_ratio > 1.0f) stamina_ratio = 1.0f;
 
-    stat_sheet_bar(&sheet, "Health", hp_ratio, stat_sheet_health_color(hp_ratio), "%d / %d", (int)lroundf(hp), (int)lroundf(max_hp));
-    stat_sheet_bar(&sheet, "Morale", morale_ratio, ui_color_accent, "%s  %d", morale_name(bd->morale_state[index]), (int)lroundf(bd->morale[index]));
-    stat_sheet_bar(&sheet, "Stamina", stamina_ratio, (SDL_Color){110, 160, 200, 255}, "%s  %d%%", fatigue_name(bd->fatigue_state[index]), (int)lroundf(stamina_ratio * 100.0f));
+    stat_sheet_bar(&sheet, localized(TEXT_HEALTH), hp_ratio, stat_sheet_health_color(hp_ratio), "%d / %d", (int)lroundf(hp), (int)lroundf(max_hp));
+    stat_sheet_bar(&sheet, localized(TEXT_MORALE), morale_ratio, ui_color_accent, "%s  %d", morale_name(bd->morale_state[index]), (int)lroundf(bd->morale[index]));
+    stat_sheet_bar(&sheet, localized(TEXT_STAMINA), stamina_ratio, (SDL_Color){110, 160, 200, 255}, "%s  %d%%", fatigue_name(bd->fatigue_state[index]), (int)lroundf(stamina_ratio * 100.0f));
 
-    stat_sheet_row(&sheet, "Men", "%u / %u", bd->alive_entity_count[index], bs->start_entity_count[index]);
-    stat_sheet_row(&sheet, "Fallen", "%u", bd->dead_entity_count[index]);
-    stat_sheet_row(&sheet, "Withdrawn", "%u", bd->withdrawed_entity_count[index]);
-    stat_sheet_row(&sheet, "Status", "%s", lifecycle_name(bd->lifecycle_state[index]));
-    stat_sheet_row(&sheet, "Movement", "%s", movement_name(bd->movement_state[index]));
-    stat_sheet_row(&sheet, "Melee attack", "%.0f", (double)bd->meele_attack[index]);
-    stat_sheet_row(&sheet, "Melee defense", "%.0f", (double)bd->meele_defense[index]);
-    stat_sheet_row(&sheet, "Strength", "%.0f", (double)bd->strength[index]);
-    stat_sheet_row(&sheet, "Armor", "%.0f", (double)bs->armor[index]);
-    stat_sheet_row(&sheet, "Speed", "%.0f", (double)bd->speed[index]);
-    stat_sheet_row(&sheet, "Range", "%.0f", (double)bs->range[index]);
-    stat_sheet_row(&sheet, "Charge bonus", "%.0f", (double)bs->charge_bonus[index]);
-    stat_sheet_row(&sheet, "Attack speed", "%.2f", (double)bs->attack_speed[index]);
-    if (gd->is_dead[index]) stat_sheet_row(&sheet, "General", "Fallen");
-    else if (!gd->is_present[index]) stat_sheet_row(&sheet, "General", "Withdrawn");
-    else stat_sheet_row(&sheet, "General", "%.0f hp", (double)gd->hp[index]);
+    stat_sheet_row(&sheet, localized(TEXT_MEN), "%u / %u", bd->alive_entity_count[index], bs->start_entity_count[index]);
+    stat_sheet_row(&sheet, localized(TEXT_FALLEN_MEN), "%u", bd->dead_entity_count[index]);
+    stat_sheet_row(&sheet, localized(TEXT_WITHDRAWN_MEN), "%u", bd->withdrawed_entity_count[index]);
+    stat_sheet_row(&sheet, localized(TEXT_STATUS), "%s", lifecycle_name(bd->lifecycle_state[index]));
+    stat_sheet_row(&sheet, localized(TEXT_MOVEMENT), "%s", movement_name(bd->movement_state[index]));
+    stat_sheet_row(&sheet, localized(TEXT_MELEE_ATTACK), "%.0f", (double)bd->meele_attack[index]);
+    stat_sheet_row(&sheet, localized(TEXT_MELEE_DEFENSE), "%.0f", (double)bd->meele_defense[index]);
+    stat_sheet_row(&sheet, localized(TEXT_STRENGTH), "%.0f", (double)bd->strength[index]);
+    stat_sheet_row(&sheet, localized(TEXT_ARMOR), "%.0f", (double)bs->armor[index]);
+    stat_sheet_row(&sheet, localized(TEXT_SPEED), "%.0f", (double)bd->speed[index]);
+    stat_sheet_row(&sheet, localized(TEXT_RANGE), "%.0f", (double)bs->range[index]);
+    stat_sheet_row(&sheet, localized(TEXT_CHARGE_BONUS), "%.0f", (double)bs->charge_bonus[index]);
+    stat_sheet_row(&sheet, localized(TEXT_ATTACK_SPEED), "%.2f", (double)bs->attack_speed[index]);
+    if (gd->is_dead[index]) stat_sheet_row(&sheet, localized(TEXT_GENERAL), "%s", localized(TEXT_GENERAL_FALLEN));
+    else if (!gd->is_present[index]) stat_sheet_row(&sheet, localized(TEXT_GENERAL), "%s", localized(TEXT_GENERAL_WITHDRAWN));
+    else stat_sheet_row(&sheet, localized(TEXT_GENERAL), FORMAT_GENERAL_HP, (double)gd->hp[index]);
 
-    if (bs->is_shielded[index]) stat_sheet_chip(&sheet, "Shielded", ui_color_text);
-    if (bs->is_ranged[index]) stat_sheet_chip(&sheet, "Ranged", ui_color_text);
-    if (bs->is_large[index]) stat_sheet_chip(&sheet, "Large", ui_color_text);
-    if (bs->is_armor_piercing[index]) stat_sheet_chip(&sheet, "Armor piercing", ui_color_text);
-    if (bs->is_anti_large[index]) stat_sheet_chip(&sheet, "Anti large", ui_color_text);
-    if (bd->is_charging[index]) stat_sheet_chip(&sheet, "Charging", ui_color_accent);
-    if (bd->is_engaged[index]) stat_sheet_chip(&sheet, "Engaged", ui_color_danger);
-    if (bd->is_bracing[index]) stat_sheet_chip(&sheet, "Formed", ui_color_accent);
-    if (bd->is_headless[index]) stat_sheet_chip(&sheet, "Leaderless", ui_color_danger);
+    if (bs->is_shielded[index]) stat_sheet_chip(&sheet, localized(TEXT_SHIELDED), ui_color_text);
+    if (bs->is_ranged[index]) stat_sheet_chip(&sheet, localized(TEXT_RANGED), ui_color_text);
+    if (bs->is_large[index]) stat_sheet_chip(&sheet, localized(TEXT_LARGE), ui_color_text);
+    if (bs->is_armor_piercing[index]) stat_sheet_chip(&sheet, localized(TEXT_ARMOR_PIERCING), ui_color_text);
+    if (bs->is_anti_large[index]) stat_sheet_chip(&sheet, localized(TEXT_ANTI_LARGE), ui_color_text);
+    if (bd->is_charging[index]) stat_sheet_chip(&sheet, localized(TEXT_CHARGING), ui_color_accent);
+    if (bd->is_engaged[index]) stat_sheet_chip(&sheet, localized(TEXT_ENGAGED), ui_color_danger);
+    if (bd->is_bracing[index]) stat_sheet_chip(&sheet, localized(TEXT_FORMED), ui_color_accent);
+    if (bd->is_headless[index]) stat_sheet_chip(&sheet, localized(TEXT_LEADERLESS), ui_color_danger);
 
     stat_sheet_render(&sheet, HUD_MARGIN, HUD_DETAIL_TOP);
 

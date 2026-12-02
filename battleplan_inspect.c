@@ -1,4 +1,5 @@
 #include "battleplan_inspect.h"
+#include "localization.h"
 #include "battleplan.h"
 #include "general_internal.h"
 #include "general_sheet.h"
@@ -94,8 +95,8 @@ void battleplan_inspect_render(void) {
     StatSheet sheet = {0};
     general_sheet_fill(&sheet, general);
     sheet.team = inspect.is_enemy ? ui_color_danger : (SDL_Color){92, 150, 214, 255};
-    if (inspect.is_enemy) snprintf(sheet.subtitle, sizeof(sheet.subtitle), "Enemy general");
-    else snprintf(sheet.subtitle, sizeof(sheet.subtitle), "Your general  %s", general_sheet_rarity_name(general->rarity));
+    if (inspect.is_enemy) snprintf(sheet.subtitle, sizeof(sheet.subtitle), "%s", localized(TEXT_ENEMY_GENERAL));
+    else snprintf(sheet.subtitle, sizeof(sheet.subtitle), "%s  %s", localized(TEXT_YOUR_GENERAL), general_sheet_rarity_name(general->rarity));
 
     stat_sheet_render(&sheet, panel_x(), INSPECT_TOP);
 

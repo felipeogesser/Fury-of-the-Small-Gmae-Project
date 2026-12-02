@@ -1,9 +1,11 @@
 #include "tutorial_script.h"
+#include "localization.h"
+#include "tutorial_script_portuguese.h"
 #include <stdbool.h>
 
 #define STEP_COUNT(steps) (sizeof(steps) / sizeof((steps)[0]))
 
-const char *const tutorial_speaker = "Sergeant Aldric, Guardsmen";
+static const char *const speaker = "Sergeant Aldric, Guardsmen";
 
 static const TutorialStep stage_intro[] = {
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_NONE, TUTORIAL_BOX_TOP,
@@ -45,7 +47,7 @@ static const TutorialStep deploy_retry[] = {
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_PLAN_ENEMY_GRID, TUTORIAL_BOX_BOTTOM,
         "Same enemy, same layout. Think about what beat us and place your generals to answer it.", {{0}}},
     {TUTORIAL_WAIT_SCENE_CHANGE, TUTORIAL_TARGET_NONE, TUTORIAL_BOX_TOP,
-        "Deploy your army and press start when you're ready.", {{0}}}
+        "Deploy your army and press Start battle when you're ready.", {{0}}}
 };
 
 static const TutorialStep battle_intro[] = {
@@ -128,7 +130,7 @@ static const TutorialStep farewell_spared[] = {
         "This is where I leave you, commander. Ten battles stand between you and victory. Good luck out there.", {{0}}}
 };
 
-static const TutorialChapterScript chapters[TUTORIAL_CHAPTER_COUNT] = {
+static const TutorialChapterScript chapters_english[TUTORIAL_CHAPTER_COUNT] = {
     [TUTORIAL_CHAPTER_STAGE_INTRO] = {stage_intro, STEP_COUNT(stage_intro), false, false},
     [TUTORIAL_CHAPTER_DEPLOY] = {deploy, STEP_COUNT(deploy), false, false},
     [TUTORIAL_CHAPTER_DEPLOY_RETRY] = {deploy_retry, STEP_COUNT(deploy_retry), false, false},
@@ -140,9 +142,16 @@ static const TutorialChapterScript chapters[TUTORIAL_CHAPTER_COUNT] = {
     [TUTORIAL_CHAPTER_FAREWELL_SPARED] = {farewell_spared, STEP_COUNT(farewell_spared), false, true}
 };
 
+const char *tutorial_speaker(void) {
+
+    return localization_language() == LANGUAGE_PORTUGUESE ? tutorial_speaker_portuguese : speaker;
+
+}
+
 const TutorialChapterScript *tutorial_chapter_script(enum TutorialChapter chapter) {
 
     if (chapter <= TUTORIAL_CHAPTER_NONE || chapter >= TUTORIAL_CHAPTER_COUNT) return NULL;
-    return &chapters[chapter];
+    if (localization_language() == LANGUAGE_PORTUGUESE) return &tutorial_chapters_portuguese[chapter];
+    return &chapters_english[chapter];
 
 }

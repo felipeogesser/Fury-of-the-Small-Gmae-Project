@@ -1,4 +1,6 @@
 #include "run_summary.h"
+#include "tutorial.h"
+#include "localization.h"
 #include "general_card.h"
 #include "inventory.h"
 #include "run.h"
@@ -22,7 +24,7 @@
 #define ARMY_ENTRY_W 220
 #define ARMY_ENTRY_GAP 10
 #define ARMY_ART 90
-#define BUTTON_W 240
+#define BUTTON_W 280
 #define BUTTON_H 60
 #define BUTTON_GAP 30
 
@@ -56,9 +58,9 @@ void run_summary_reset(void) {
     const int y = box.y + box.h - 40 - BUTTON_H;
     const int step = BUTTON_W + BUTTON_GAP;
     const int center_x = run_is_over() ? box.x + box.w / 2 - step / 2 : box.x + box.w / 2;
-    summary.buttons[SUMMARY_CLOSE] = ui_button(center_x - step, y, BUTTON_W, BUTTON_H, "Close", !run_is_over());
-    summary.buttons[SUMMARY_MAIN_MENU] = ui_button(center_x, y, BUTTON_W, BUTTON_H, "Main menu", true);
-    summary.buttons[SUMMARY_NEW_RUN] = ui_button(center_x + step, y, BUTTON_W, BUTTON_H, "New run", true);
+    summary.buttons[SUMMARY_CLOSE] = ui_button(center_x - step, y, BUTTON_W, BUTTON_H, localized(TEXT_CLOSE), !run_is_over());
+    summary.buttons[SUMMARY_MAIN_MENU] = ui_button(center_x, y, BUTTON_W, BUTTON_H, localized(TEXT_MAIN_MENU), true);
+    summary.buttons[SUMMARY_NEW_RUN] = ui_button(center_x + step, y, BUTTON_W, BUTTON_H, localized(TEXT_NEW_RUN), true);
 
 }
 
@@ -98,6 +100,7 @@ _Bool run_summary_input(const SDL_Event *e) {
 
     if (ui_button_event(&summary.buttons[SUMMARY_NEW_RUN], e)) {
         summary.is_open = false;
+        tutorial_prepare_new_run();
         run_new();
         scene_switch(STAGE_MAP);
         return true;
@@ -128,7 +131,7 @@ static void render_stat(SDL_Rect rect, const char *label, const char *value) {
 static int render_stats(int center_x, int y) {
 
     char values[STAT_COUNT][16];
-    const char *labels[STAT_COUNT] = {"Stages won", "Battles fought", "Defeats", "Generals earned", "Army size"};
+    const char *labels[STAT_COUNT] = {localized(TEXT_STAGES_WON), localized(TEXT_BATTLES_FOUGHT), localized(TEXT_DEFEATS), localized(TEXT_GENERALS_EARNED), localized(TEXT_ARMY_SIZE)};
     const unsigned int won = run_is_over() ? run_current_stage() : RUN_STAGE_COUNT;
     snprintf(values[0], sizeof(values[0]), "%u / %u", won, RUN_STAGE_COUNT);
     snprintf(values[1], sizeof(values[1]), "%u", won + run_stats_losses());
@@ -212,26 +215,26 @@ void run_summary_render(void) {
     ui_fill((SDL_Rect){box.x, box.y, box.w, 5}, is_defeat ? ui_color_danger : ui_color_accent);
 
     int y = box.y + 36;
-    ui_text(UI_FONT_TITLE, is_defeat ? "Defeat" : "Victory", center_x, y, is_defeat ? ui_color_danger : ui_color_accent, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_TITLE, localized(is_defeat ? TEXT_DEFEAT : TEXT_VICTORY), center_x, y, is_defeat ? ui_color_danger : ui_color_accent, UI_ALIGN_CENTER);
     y += ui_font_height(UI_FONT_TITLE) + 6;
 
     char subtitle[64];
-    if (is_defeat) snprintf(subtitle, sizeof(subtitle), "Out of lives. Your army fell at stage %u", run_current_stage() + 1);
-    else snprintf(subtitle, sizeof(subtitle), "All %u stages conquered", RUN_STAGE_COUNT);
+    if (is_defeat) snprintf(subtitle, sizeof(subtitle), FORMAT_ARMY_FELL, run_current_stage() + 1);
+    else snprintf(subtitle, sizeof(subtitle), FORMAT_ALL_STAGES_CONQUERED, RUN_STAGE_COUNT);
     ui_text(UI_FONT_BODY, subtitle, center_x, y, ui_color_muted, UI_ALIGN_CENTER);
     y += ui_font_height(UI_FONT_BODY) + 34;
 
     y = render_stats(center_x, y) + 36;
 
-    ui_text(UI_FONT_BODY, "Spoils of the campaign", box.x + SUMMARY_PAD, y, ui_color_accent, UI_ALIGN_LEFT);
+    ui_text(UI_FONT_BODY, localized(TEXT_SPOILS_OF_CAMPAIGN), box.x + SUMMARY_PAD, y, ui_color_accent, UI_ALIGN_LEFT);
     y += ui_font_height(UI_FONT_BODY) + 14;
     y = render_picks(center_x, y) + 30;
 
-    ui_text(UI_FONT_BODY, "Final army", box.x + SUMMARY_PAD, y, ui_color_accent, UI_ALIGN_LEFT);
+    ui_text(UI_FONT_BODY, localized(TEXT_FINAL_ARMY), box.x + SUMMARY_PAD, y, ui_color_accent, UI_ALIGN_LEFT);
     y += ui_font_height(UI_FONT_BODY) + 14;
     render_army(center_x, y);
 
-    if (is_defeat) ui_text(UI_FONT_SMALL, "This run is over and its save was deleted", center_x, summary.buttons[SUMMARY_MAIN_MENU].rect.y - 40, ui_color_disabled, UI_ALIGN_CENTER);
+    if (is_defeat) ui_text(UI_FONT_SMALL, localized(TEXT_RUN_OVER_SAVE_DELETED), center_x, summary.buttons[SUMMARY_MAIN_MENU].rect.y - 40, ui_color_disabled, UI_ALIGN_CENTER);
     for (unsigned int i = is_defeat ? SUMMARY_MAIN_MENU : SUMMARY_CLOSE; i < SUMMARY_BUTTON_COUNT; i++) ui_button_render(&summary.buttons[i]);
 
 }

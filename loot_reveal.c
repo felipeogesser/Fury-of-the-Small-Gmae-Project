@@ -1,4 +1,5 @@
 #include "loot_reveal.h"
+#include "localization.h"
 #include "audio.h"
 #include "general_card.h"
 #include "loot.h"
@@ -78,7 +79,7 @@ static int hovered_choice(void) {
 void loot_reveal_reset(void) {
 
     const SDL_Rect box = reveal_rect();
-    state.take_button = ui_button(box.x + box.w / 2, box.y + box.h - 40 - REVEAL_BUTTON_H, REVEAL_BUTTON_W, REVEAL_BUTTON_H, "Take general", false);
+    state.take_button = ui_button(box.x + box.w / 2, box.y + box.h - 40 - REVEAL_BUTTON_H, REVEAL_BUTTON_W, REVEAL_BUTTON_H, localized(TEXT_TAKE_GENERAL), false);
     state.selected = NO_CHOICE;
     state.pressed = NO_CHOICE;
 
@@ -159,14 +160,14 @@ static void render_traits(enum GeneralType type, int center_x, int y) {
 
     const char *labels[5];
     unsigned int count = 0;
-    if (battalion.is_shielded) labels[count++] = "Shielded";
-    if (battalion.is_ranged) labels[count++] = "Ranged";
-    if (battalion.is_large) labels[count++] = "Large";
-    if (battalion.is_armor_piercing) labels[count++] = "Armor piercing";
-    if (battalion.is_anti_large) labels[count++] = "Anti large";
+    if (battalion.is_shielded) labels[count++] = localized(TEXT_SHIELDED);
+    if (battalion.is_ranged) labels[count++] = localized(TEXT_RANGED);
+    if (battalion.is_large) labels[count++] = localized(TEXT_LARGE);
+    if (battalion.is_armor_piercing) labels[count++] = localized(TEXT_ARMOR_PIERCING);
+    if (battalion.is_anti_large) labels[count++] = localized(TEXT_ANTI_LARGE);
 
     if (count == 0) {
-        ui_text(UI_FONT_SMALL, "No special traits", center_x, y + 4, ui_color_disabled, UI_ALIGN_CENTER);
+        ui_text(UI_FONT_SMALL, localized(TEXT_NO_SPECIAL_TRAITS), center_x, y + 4, ui_color_disabled, UI_ALIGN_CENTER);
         return;
     }
 
@@ -222,8 +223,8 @@ void loot_reveal_render(void) {
     ui_panel(box);
     ui_fill((SDL_Rect){box.x, box.y, box.w, 5}, ui_color_accent);
 
-    ui_text(UI_FONT_HEADING, "Spoils of victory", center_x, box.y + 30, ui_color_accent, UI_ALIGN_CENTER);
-    ui_text(UI_FONT_BODY, "Choose a general to join your army", center_x, box.y + 92, ui_color_muted, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_HEADING, localized(TEXT_SPOILS_OF_VICTORY), center_x, box.y + 30, ui_color_accent, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_BODY, localized(TEXT_CHOOSE_GENERAL), center_x, box.y + 92, ui_color_muted, UI_ALIGN_CENTER);
 
     const int hovered = hovered_choice();
     for (unsigned int i = 0; i < STAGE_ARMY_LOOT_CHOICES; i++) render_card(i, (int)i == hovered);
@@ -233,9 +234,9 @@ void loot_reveal_render(void) {
     if (focus != NO_CHOICE) {
         render_traits(loot_choice((unsigned int)focus), center_x, traits_y);
         const SDL_Rect sheet = general_card_sheet_rect(0, 0);
-        general_card_render_sheet(loot_choice((unsigned int)focus), box.x - REVEAL_SHEET_GAP - STAT_SHEET_W, box.y + (box.h - sheet.h) / 2, "Reward");
+        general_card_render_sheet(loot_choice((unsigned int)focus), box.x - REVEAL_SHEET_GAP - STAT_SHEET_W, box.y + (box.h - sheet.h) / 2, localized(TEXT_REWARD));
     } else {
-        ui_text(UI_FONT_SMALL, "Hover a general to see its stats", center_x, traits_y + 4, ui_color_disabled, UI_ALIGN_CENTER);
+        ui_text(UI_FONT_SMALL, localized(TEXT_HOVER_GENERAL), center_x, traits_y + 4, ui_color_disabled, UI_ALIGN_CENTER);
     }
 
     ui_button_render(&state.take_button);

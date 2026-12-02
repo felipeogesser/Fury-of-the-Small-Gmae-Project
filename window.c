@@ -13,7 +13,7 @@ static void create_SDL_window(void) {
     }
 
     SDL_Window *win = SDL_CreateWindow(
-        "C Game",
+        "Fury of the Small",
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         WINDOW_SIZE_X, WINDOW_SIZE_Y,
         SDL_WINDOW_SHOWN

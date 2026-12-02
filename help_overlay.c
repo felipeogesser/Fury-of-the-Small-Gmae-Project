@@ -1,4 +1,5 @@
 #include "help_overlay.h"
+#include "localization.h"
 #include "keybindings.h"
 #include "ui.h"
 #include "window_settings.h"
@@ -59,11 +60,11 @@ void help_overlay_render(void) {
     ui_fill((SDL_Rect){panel.x, panel.y, panel.w, 5}, ui_color_accent);
 
     const int center_x = panel.x + panel.w / 2;
-    ui_text(UI_FONT_HEADING, "Controls", center_x, panel.y + HELP_PAD, ui_color_accent, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_HEADING, localized(TEXT_CONTROLS), center_x, panel.y + HELP_PAD, ui_color_accent, UI_ALIGN_CENTER);
 
     const SDL_Rect area = {panel.x + HELP_PAD, panel.y + HELP_PAD + title_h + 30, panel.w - 2 * HELP_PAD, keybindings_height()};
     keybindings_render(area);
 
-    ui_text(UI_FONT_SMALL, "Press H, Esc or click anywhere to close", center_x, panel.y + panel.h - HELP_PAD - ui_font_height(UI_FONT_SMALL), ui_color_muted, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_SMALL, localized(TEXT_HELP_CLOSE_HINT), center_x, panel.y + panel.h - HELP_PAD - ui_font_height(UI_FONT_SMALL), ui_color_muted, UI_ALIGN_CENTER);
 
 }

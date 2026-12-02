@@ -1,5 +1,7 @@
 #include "stage_map.h"
+#include "localization.h"
 #include "audio.h"
+#include "glossary_panel.h"
 #include "inventory_panel.h"
 #include "loot_reveal.h"
 #include "run.h"
@@ -72,8 +74,9 @@ void stage_map_init(void) {
     }
 
     is_current_pressed = false;
-    back_button = ui_button(170, (int)WINDOW_SIZE_Y - 110, 240, 60, "Back", true);
+    back_button = ui_button(170, (int)WINDOW_SIZE_Y - 110, 240, 60, localized(TEXT_BACK), true);
     inventory_panel_reset();
+    glossary_panel_reset();
     loot_reveal_reset();
     run_summary_reset();
     run_hearts_reset();
@@ -84,6 +87,7 @@ void stage_map_input(SDL_Event *e) {
 
     if (loot_reveal_input(e)) return;
     if (run_summary_input(e)) return;
+    if (!inventory_panel_is_open() && glossary_panel_input(e)) return;
     if (inventory_panel_input(e)) return;
 
     if (e->type == SDL_KEYDOWN && e->key.keysym.sym == SDLK_ESCAPE) {
@@ -177,7 +181,7 @@ static void render_stage(unsigned int stage) {
         ui_fill(body, is_hovered ? (SDL_Color){104, 82, 40, 255} : (SDL_Color){78, 62, 34, 255});
         ui_frame(body, ui_color_accent, 3);
         ui_text(UI_FONT_HEADING, number, body.x + body.w / 2, number_y + sink, ui_color_text, UI_ALIGN_CENTER);
-        ui_text(UI_FONT_BODY, "Fight", body.x + body.w / 2, caption_y, ui_color_accent, UI_ALIGN_CENTER);
+        ui_text(UI_FONT_BODY, localized(TEXT_FIGHT), body.x + body.w / 2, caption_y, ui_color_accent, UI_ALIGN_CENTER);
         return;
 
     }
@@ -187,7 +191,7 @@ static void render_stage(unsigned int stage) {
         ui_fill(rect, (SDL_Color){30, 36, 32, 255});
         ui_frame(rect, (SDL_Color){70, 96, 70, 255}, 2);
         ui_text(UI_FONT_HEADING, number, rect.x + rect.w / 2, number_y, (SDL_Color){96, 112, 98, 255}, UI_ALIGN_CENTER);
-        ui_text(UI_FONT_SMALL, "Won", rect.x + rect.w / 2, caption_y, (SDL_Color){96, 132, 96, 255}, UI_ALIGN_CENTER);
+        ui_text(UI_FONT_SMALL, localized(TEXT_STAGE_WON), rect.x + rect.w / 2, caption_y, (SDL_Color){96, 132, 96, 255}, UI_ALIGN_CENTER);
         return;
 
     }
@@ -195,7 +199,7 @@ static void render_stage(unsigned int stage) {
     ui_fill(rect, (SDL_Color){30, 32, 40, 255});
     ui_frame(rect, ui_color_panel_edge, 2);
     ui_text(UI_FONT_HEADING, number, rect.x + rect.w / 2, number_y, ui_color_muted, UI_ALIGN_CENTER);
-    if (stage == RUN_STAGE_COUNT - 1) ui_text(UI_FONT_SMALL, "Final", rect.x + rect.w / 2, caption_y, ui_color_muted, UI_ALIGN_CENTER);
+    if (stage == RUN_STAGE_COUNT - 1) ui_text(UI_FONT_SMALL, localized(TEXT_FINAL_STAGE), rect.x + rect.w / 2, caption_y, ui_color_muted, UI_ALIGN_CENTER);
 
 }
 
@@ -207,13 +211,13 @@ void stage_map_render(void) {
     ui_fill((SDL_Rect){0, STAGE_TRACK_Y - 170, (int)WINDOW_SIZE_X, 340}, (SDL_Color){14, 15, 20, 170});
 
     char heading[32];
-    if (tutorial_is_active()) snprintf(heading, sizeof(heading), "Training battle");
-    else if (run_is_over()) snprintf(heading, sizeof(heading), "Run lost");
-    else if (run_is_complete()) snprintf(heading, sizeof(heading), "Run complete");
-    else snprintf(heading, sizeof(heading), "Stage %u of %u", run_current_stage() + 1, RUN_STAGE_COUNT);
+    if (tutorial_is_active()) snprintf(heading, sizeof(heading), "%s", localized(TEXT_TRAINING_BATTLE));
+    else if (run_is_over()) snprintf(heading, sizeof(heading), "%s", localized(TEXT_RUN_LOST));
+    else if (run_is_complete()) snprintf(heading, sizeof(heading), "%s", localized(TEXT_RUN_COMPLETE));
+    else snprintf(heading, sizeof(heading), FORMAT_STAGE_OF, run_current_stage() + 1, RUN_STAGE_COUNT);
     ui_text(UI_FONT_HEADING, heading, center_x, 150, ui_color_accent, UI_ALIGN_CENTER);
 
-    const char *hint = run_is_complete() ? "Every stage beaten" : "Click the highlighted stage to plan the battle";
+    const char *hint = localized(run_is_complete() ? TEXT_EVERY_STAGE_BEATEN : TEXT_CLICK_HIGHLIGHTED_STAGE);
     ui_text(UI_FONT_BODY, hint, center_x, 220, ui_color_muted, UI_ALIGN_CENTER);
 
     render_track();
@@ -222,6 +226,7 @@ void stage_map_render(void) {
     if (!tutorial_is_active()) run_hearts_render(40, 40);
     ui_button_render(&back_button);
     inventory_panel_render();
+    if (!inventory_panel_is_open()) glossary_panel_render();
     run_summary_render();
     loot_reveal_render();
 

@@ -5,8 +5,10 @@
 #include "battleplan.h"
 #include "battleplan_inspect.h"
 #include "engine_internal.h"
+#include "game_settings.h"
 #include "help_overlay.h"
 #include "inventory.h"
+#include "localization.h"
 #include "run.h"
 #include "stage_map.h"
 #include "tutorial_dialog.h"
@@ -50,6 +52,12 @@ _Bool tutorial_is_finished(void) {
 void tutorial_set_finished(_Bool is_finished) {
 
     tutorial.is_pending = !is_finished;
+
+}
+
+void tutorial_prepare_new_run(void) {
+
+    tutorial = (Tutorial){game_settings_get(SETTING_TUTORIAL) != 0, 0, TUTORIAL_OUTCOME_NONE, TUTORIAL_CHAPTER_NONE, 0, 0.0f, NULL, tutorial.last_ticks, false};
 
 }
 
@@ -138,13 +146,13 @@ static SDL_Rect target_rect(enum TutorialTarget target) {
 static TutorialDialogView build_view(const TutorialStep *step) {
 
     TutorialDialogView view = {0};
-    view.speaker = tutorial_speaker;
+    view.speaker = tutorial_speaker();
     view.text = tutorial.reply != NULL ? tutorial.reply : step->text;
     view.typed = tutorial.typed;
     view.place = step->place;
     view.target = tutorial.reply != NULL ? (SDL_Rect){0, 0, 0, 0} : target_rect(step->target);
     view.dims_screen = step_reads(step);
-    view.footer = step_reads(step) ? "Click or press Space to continue" : "Go ahead";
+    view.footer = localized(step_reads(step) ? TEXT_TUTORIAL_CONTINUE : TEXT_TUTORIAL_GO_AHEAD);
 
     if (tutorial.reply == NULL && step->wait == TUTORIAL_WAIT_CHOICE) {
         for (unsigned int i = 0; i < TUTORIAL_DIALOG_CHOICES; i++) {

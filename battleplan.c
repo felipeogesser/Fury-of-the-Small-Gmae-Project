@@ -1,4 +1,5 @@
 #include "battleplan.h"
+#include "localization.h"
 #include "battle_launch.h"
 #include "battleplan_internal.h"
 #include "battleplan_battlefield_handoff.h"
@@ -203,8 +204,8 @@ void battleplan_init(void) {
     battleplan.background.a = 255;
 
     const signed int button_y = RESERVES_TOP + (reserves_bar.h - RESERVES_BUTTON_HEIGHT) / 2;
-    back_button = ui_button(RESERVES_SIDE_WIDTH / 2, button_y, 240, RESERVES_BUTTON_HEIGHT, "Back", true);
-    start_button = ui_button((signed int)WINDOW_SIZE_X - RESERVES_SIDE_WIDTH / 2, button_y, 260, RESERVES_BUTTON_HEIGHT, "Start battle", true);
+    back_button = ui_button(RESERVES_SIDE_WIDTH / 2, button_y, 240, RESERVES_BUTTON_HEIGHT, localized(TEXT_BACK), true);
+    start_button = ui_button((signed int)WINDOW_SIZE_X - RESERVES_SIDE_WIDTH / 2, button_y, 280, RESERVES_BUTTON_HEIGHT, localized(TEXT_START_BATTLE), true);
 
     if (!engine.has_program_been_initialized_with_ai_bypass) {
 
@@ -792,7 +793,7 @@ static void render_board_headers(void) {
     snprintf(count, sizeof(count), "%u / %u", deployed, required);
     SDL_Color count_color = deployed == required ? ui_color_success : (deployed > required ? ui_color_danger : ui_color_accent);
     const int text_y = header_y + (header_h - ui_font_height(UI_FONT_BUTTON)) / 2;
-    ui_text(UI_FONT_BUTTON, "Generals", player_plate.x + 24, text_y, ui_color_text, UI_ALIGN_LEFT);
+    ui_text(UI_FONT_BUTTON, localized(TEXT_GENERALS), player_plate.x + 24, text_y, ui_color_text, UI_ALIGN_LEFT);
 
     int shake_x = 0;
     if (count_shake_time > 0.0f) {
@@ -811,7 +812,7 @@ static void render_board_headers(void) {
 
     char enemy_count[32];
     snprintf(enemy_count, sizeof(enemy_count), "%u", required);
-    ui_text(UI_FONT_BUTTON, "Enemy generals", enemy_plate.x + 24, text_y, ui_color_text, UI_ALIGN_LEFT);
+    ui_text(UI_FONT_BUTTON, localized(TEXT_ENEMY_GENERALS), enemy_plate.x + 24, text_y, ui_color_text, UI_ALIGN_LEFT);
     ui_text(UI_FONT_BUTTON, enemy_count, enemy_plate.x + enemy_plate.w - 24, text_y, ui_color_danger, UI_ALIGN_RIGHT);
 
 }
@@ -828,9 +829,9 @@ static void render_count_notice(void) {
     const float rise = (1.0f - opacity) * 12.0f;
 
     char title[64];
-    char detail[96];
-    snprintf(title, sizeof(title), "Deploy %u generals", battleplan.enemy_board.general_count);
-    snprintf(detail, sizeof(detail), "You need as many generals on the field as the enemy has (%u / %u)",
+    char detail[128];
+    snprintf(title, sizeof(title), FORMAT_DEPLOY_GENERALS, battleplan.enemy_board.general_count);
+    snprintf(detail, sizeof(detail), FORMAT_DEPLOY_REQUIREMENT,
         battleplan.player_board.general_count, battleplan.enemy_board.general_count);
 
     const int title_h = ui_font_height(UI_FONT_HEADING);
@@ -927,10 +928,10 @@ static General *reserves_general_at(signed int x, signed int y) {
 static void render_reserves(SDL_Renderer *renderer) {
 
     ui_panel(reserves_bar);
-    ui_text(UI_FONT_SMALL, "Reserves", reserves_view.x + reserves_view.w / 2, RESERVES_TOP + 12, ui_color_muted, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_SMALL, localized(TEXT_RESERVES), reserves_view.x + reserves_view.w / 2, RESERVES_TOP + 12, ui_color_muted, UI_ALIGN_CENTER);
 
     if (reserves_visible_count() == 0) {
-        ui_text(UI_FONT_BODY, "All generals deployed", reserves_view.x + reserves_view.w / 2, RESERVES_SLOT_TOP + 30, ui_color_muted, UI_ALIGN_CENTER);
+        ui_text(UI_FONT_BODY, localized(TEXT_ALL_GENERALS_DEPLOYED), reserves_view.x + reserves_view.w / 2, RESERVES_SLOT_TOP + 30, ui_color_muted, UI_ALIGN_CENTER);
         return;
     }
 
