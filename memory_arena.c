@@ -1,12 +1,10 @@
 #include "memory_arena.h"
 #include "engine_internal.h"
-#include <sys/mman.h>
+#include "platform.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#include <fcntl.h>
-#include <unistd.h>
 #include <stdbool.h>
 
 struct Arena {
@@ -33,33 +31,11 @@ static enum MemoryArenaAllocStatus memory_arena_alloc(void) {
     size_t capacity = (size_t)(104857600ULL);
     arena.capacity = capacity;
 
-    snprintf(shared_name, sizeof shared_name, "/battle_arena_%ld", (long)getpid());
-    shm_unlink(shared_name);
+    platform_shared_memory_name(shared_name, sizeof shared_name);
 
-    signed int fd = shm_open(shared_name, O_CREAT | O_EXCL | O_RDWR, 0600);
-    if (fd == -1) {
-        perror("shm_open");
-        return MEMORY_ARENA_ALLOC_FAILED;
-    }
+    void *shared = platform_shared_memory_create(shared_name, capacity);
+    if (shared == NULL) return MEMORY_ARENA_ALLOC_FAILED;
     shared_name_linked = true;
-
-    if (ftruncate(fd, (off_t)capacity) == -1) {
-        perror("ftruncate");
-        close(fd);
-        memory_arena_unlink_name();
-        return MEMORY_ARENA_ALLOC_FAILED;
-    }
-
-    void *shared = mmap(NULL, capacity, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-    close(fd);
-
-    if (shared == MAP_FAILED) {
-        perror("mmap");
-        memory_arena_unlink_name();
-        return MEMORY_ARENA_ALLOC_FAILED;
-    }
-
-    madvise(shared, capacity, MADV_HUGEPAGE);
 
     arena.base = shared;
 
@@ -76,7 +52,7 @@ const char *memory_arena_shared_name(void) {
 void memory_arena_unlink_name(void) {
 
     if (shared_name_linked) {
-        shm_unlink(shared_name);
+        platform_shared_memory_unlink(shared_name);
         shared_name_linked = false;
     }
 
@@ -88,10 +64,7 @@ void memory_arena_free(void) {
 
     memset(arena.base, 0, arena.capacity);
 
-    if (munmap(arena.base, arena.capacity) != 0) {
-        perror("munmap");
-        fprintf(stderr, "memory arena freeing failed\n");
-    }
+    platform_shared_memory_release(arena.base, arena.capacity);
 
     arena.base = NULL;
     arena.current = NULL;

@@ -16,7 +16,9 @@ _FUTEX_SYSCALL = {"x86_64": 202, "aarch64": 98}.get(platform.machine())
 _FUTEX_WAIT = 0
 _FUTEX_WAKE = 1
 _WAIT_TIMEOUT_NS = 50_000_000
-_libc = ctypes.CDLL(None, use_errno=True) if _FUTEX_SYSCALL is not None else None
+_libc = ctypes.CDLL(None, use_errno=True) if _FUTEX_SYSCALL is not None and os.name != "nt" else None
+_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+_STILL_ACTIVE = 259
 
 
 class _Timespec(ctypes.Structure):
@@ -27,6 +29,33 @@ def _futex(address, operation, value, timeout=None):
     """Same futex as shared_memory_control.c: sleeps on the low 32 bits of a signal line."""
     return _libc.syscall(ctypes.c_long(_FUTEX_SYSCALL), ctypes.c_void_p(address), ctypes.c_int(operation),
                          ctypes.c_uint32(value & 0xFFFFFFFF), timeout, None, ctypes.c_int(0))
+
+
+def _windows_process_alive(pid):
+    kernel32 = ctypes.windll.kernel32
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    kernel32.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = kernel32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return False
+    code = ctypes.c_ulong()
+    has_code = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+    kernel32.CloseHandle(handle)
+    return not has_code or code.value == _STILL_ACTIVE
+
+
+def _posix_process_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+process_alive = _windows_process_alive if os.name == "nt" else _posix_process_alive
 
 
 def open_shared_memory(name):
@@ -154,13 +183,7 @@ class SharedMemoryClient:
         )
 
     def c_alive(self):
-        try:
-            os.kill(self.c_pid, 0)
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return True
-        return True
+        return process_alive(self.c_pid)
 
     def c_shutdown(self):
         return self.control.c_shutdown.value != 0

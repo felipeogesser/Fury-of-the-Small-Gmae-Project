@@ -1,10 +1,10 @@
 #include "save_file.h"
+#include "platform.h"
 #include <SDL2/SDL.h>
 #include <errno.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
 
 #define SAVE_ORG "cgame"
 #define SAVE_APP "cgame"
@@ -126,7 +126,7 @@ _Bool save_file_ensure_dir(const char *relative) {
 
     char path[SAVE_FILE_PATH_SIZE];
     if (!save_file_path(relative, path, sizeof(path))) return false;
-    if (mkdir(path, 0755) == 0 || errno == EEXIST) return true;
+    if (platform_make_directory(path)) return true;
     fprintf(stderr, "save: could not create %s: %s\n", path, strerror(errno));
     return false;
 
@@ -156,7 +156,7 @@ _Bool save_file_write(const char *path, const char magic[4], uint32_t version, c
     const _Bool is_flushed = fflush(file) == 0;
     const _Bool is_closed = fclose(file) == 0;
 
-    if (!is_written || !is_flushed || !is_closed || rename(tmp_path, path) != 0) {
+    if (!is_written || !is_flushed || !is_closed || !platform_replace_file(tmp_path, path)) {
         fprintf(stderr, "save: could not write %s\n", path);
         remove(tmp_path);
         return false;

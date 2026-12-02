@@ -2,6 +2,10 @@
 *.d
 game
 game_debug
+*.exe
+windows/game_res.o
+dist/
+build/
 
 python/__pycache__/
 python/tune_line.py

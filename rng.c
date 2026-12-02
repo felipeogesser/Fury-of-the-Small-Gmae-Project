@@ -1,9 +1,9 @@
 #include "rng.h"
+#include "platform.h"
 #include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-#include <unistd.h>
 
 #define RNG_SEED_VARIABLE "CGAME_SEED"
 
@@ -58,7 +58,7 @@ static uint64_t seed_from_environment(void) {
 
     struct timespec now;
     clock_gettime(CLOCK_REALTIME, &now);
-    uint64_t mixed = splitmix64((uint64_t)now.tv_sec ^ ((uint64_t)now.tv_nsec << 20) ^ ((uint64_t)getpid() << 40));
+    uint64_t mixed = splitmix64((uint64_t)now.tv_sec ^ ((uint64_t)now.tv_nsec << 20) ^ (platform_process_id() << 40));
     return mixed >> 1;
 
 }
@@ -69,7 +69,7 @@ void rng_init(void) {
 
     char text[32];
     snprintf(text, sizeof text, "%" PRIu64, run_seed);
-    setenv(RNG_SEED_VARIABLE, text, 1);
+    platform_set_environment(RNG_SEED_VARIABLE, text);
     printf("seed %s\n", text);
 
     rng_seed(&streams[RNG_COSMETIC], splitmix64(run_seed), RNG_COSMETIC);
