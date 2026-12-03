@@ -1,4 +1,11 @@
-. (Join-Path $PSScriptRoot 'common.ps1')
+try {
+    . (Join-Path $PSScriptRoot 'common.ps1')
+    if ($CommonVersion -ne 3) { throw 'the files in the install folder come from different versions of the game' }
+} catch {
+    Write-Host "`nerror: could not load install\common.ps1: $($_.Exception.Message)`nDownload the whole project again and use the install folder from that download." -ForegroundColor Red
+    [void](Read-Host "`nPress Enter to close this window")
+    exit 1
+}
 trap { Write-Host "`nunexpected error: $_" -ForegroundColor Red; Exit-Script 1 }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 

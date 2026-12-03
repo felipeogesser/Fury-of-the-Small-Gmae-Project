@@ -1,4 +1,11 @@
-. (Join-Path $PSScriptRoot 'common.ps1')
+try {
+    . (Join-Path $PSScriptRoot 'common.ps1')
+    if ($CommonVersion -ne 3) { throw 'the files in the install folder come from different versions of the game' }
+} catch {
+    Write-Host "`nerror: could not load install\common.ps1: $($_.Exception.Message)`nDownload the whole project again and use the install folder from that download." -ForegroundColor Red
+    [void](Read-Host "`nPress Enter to close this window")
+    exit 1
+}
 trap { Write-Host "`nunexpected error: $_" -ForegroundColor Red; Exit-Script 1 }
 
 if (Test-GameRunning) { Fail 'the game is running. Close it and run uninstall.bat again.' }
@@ -7,8 +14,9 @@ $hasDeps = Test-Path -LiteralPath $Deps
 $revertLongPaths = (Test-Path -LiteralPath $LongPathMarker) -and (Test-LongPaths)
 $depsGB = 0
 if ($hasDeps) {
-    $bytes = (Get-ChildItem -LiteralPath $Deps -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
-    if ($bytes) { $depsGB = [Math]::Round($bytes / 1GB, 1) }
+    $bytes = [long]0
+    Get-ChildItem -LiteralPath $Deps -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $bytes += $_.Length }
+    $depsGB = [Math]::Round($bytes / 1GB, 1)
 }
 
 Write-Host "`nThis will remove:" -ForegroundColor Yellow
@@ -21,7 +29,7 @@ if (-not (Confirm-Choice 'Continue?' $true)) {
     Write-Host "`nCancelled. Nothing was removed."
     Exit-Script 0
 }
-$removeSaves = (Test-Path -LiteralPath $SavesPath) -and (Confirm-Choice "Also delete your saved games and settings in $SavesPath?" $false)
+$removeSaves = (Test-Path -LiteralPath $SavesPath) -and (Confirm-Choice "Also delete your saved games and settings in ${SavesPath}?" $false)
 
 $problems = @()
 
