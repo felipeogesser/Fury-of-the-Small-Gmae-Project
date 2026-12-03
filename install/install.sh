@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$(readlink -f "$0")")/.."
+source "$(dirname "$(readlink -f "$0")")/common.sh"
 
-VENV=".venv"
 TORCH_INDEX="https://download.pytorch.org/whl/cpu"
 PYTHON_CANDIDATES="python3.12 python3.13 python3.11 python3.10 python3.14 python3"
 PKG_CONFIG_MODULES="sdl2 SDL2_ttf SDL2_image SDL2_mixer"
@@ -15,26 +14,6 @@ for argument in "$@"; do
         *) printf 'usage: %s [-y|--yes]\n' "$0" >&2; exit 2 ;;
     esac
 done
-
-say() { printf '\n\033[1;33m==> %s\033[0m\n' "$*"; }
-fail() { printf '\n\033[1;31merror: %s\033[0m\n' "$*" >&2; exit 1; }
-
-if [ "$(uname -s)" != "Linux" ]; then
-    fail "this script is for Linux. On Windows run install\\install.bat instead."
-fi
-
-if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
-    fail "do not run this script with sudo. Run ./install.sh as your normal user; it asks for your password only when it needs to install packages."
-fi
-
-SUDO=""
-if [ "$(id -u)" -ne 0 ]; then
-    if command -v sudo >/dev/null 2>&1; then
-        SUDO="sudo"
-    elif command -v doas >/dev/null 2>&1; then
-        SUDO="doas"
-    fi
-fi
 
 have_build_tools() {
     command -v gcc >/dev/null 2>&1 &&
@@ -51,49 +30,6 @@ have_python_venv() {
     return 1
 }
 
-install_system_packages() {
-    local manager packages
-    if command -v apt-get >/dev/null 2>&1; then
-        manager="apt-get"
-        packages="build-essential pkg-config libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libsdl2-mixer-dev python3 python3-venv python3-pip"
-    elif command -v dnf >/dev/null 2>&1; then
-        manager="dnf"
-        packages="gcc make pkgconf-pkg-config SDL2-devel SDL2_ttf-devel SDL2_image-devel SDL2_mixer-devel python3 python3-pip"
-    elif command -v pacman >/dev/null 2>&1; then
-        manager="pacman"
-        packages="base-devel pkgconf sdl2 sdl2_ttf sdl2_image sdl2_mixer python python-pip"
-    elif command -v zypper >/dev/null 2>&1; then
-        manager="zypper"
-        packages="gcc make pkg-config libSDL2-devel libSDL2_ttf-devel libSDL2_image-devel libSDL2_mixer-devel python3 python3-pip"
-    else
-        fail "unknown package manager. Install gcc, make, pkg-config, the SDL2, SDL2_ttf, SDL2_image and SDL2_mixer development packages and python3 with venv, then run this script again."
-    fi
-
-    if [ "$(id -u)" -ne 0 ] && [ -z "$SUDO" ]; then
-        fail "missing packages and no sudo or doas available. Ask an administrator to install: $packages"
-    fi
-
-    say "installing system packages with $manager (you may be asked for your password)"
-    case "$manager" in
-        apt-get)
-            $SUDO apt-get update
-            $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y $packages
-            ;;
-        dnf)
-            $SUDO dnf install -y $packages
-            ;;
-        pacman)
-            $SUDO pacman -Sy --needed --noconfirm $packages
-            ;;
-        zypper)
-            $SUDO zypper --non-interactive install $packages
-            ;;
-    esac
-}
-
-[ -f checkpoints/latest.pt ] || fail "checkpoints/latest.pt is missing; the AI cannot play without it."
-[ -f checkpoints/flex_constants.json ] || say "warning: checkpoints/flex_constants.json is missing, the AI will use default formation constants"
-
 venv_ready() {
     [ -x "$VENV/bin/python" ] && "$VENV/bin/python" -c "import torch, numpy" >/dev/null 2>&1
 }
@@ -105,38 +41,69 @@ install_into_venv() {
       "$VENV/bin/python" -m pip install torch --index-url "$TORCH_INDEX"; }
 }
 
-confirm_plan() {
-    local plan=()
-    if ! have_build_tools || ! have_python_venv; then
-        plan+=("  - system packages: gcc, make, pkg-config, SDL2, SDL2_ttf, SDL2_image, SDL2_mixer, python3 with venv (needs your password)")
+install_system_packages() {
+    [ -n "$MANAGER" ] || fail "unknown package manager. Install gcc, make, pkg-config, the SDL2, SDL2_ttf, SDL2_image and SDL2_mixer development packages and python3 with venv, then run this script again."
+    local missing
+    missing="$(missing_subset $PACKAGES)"
+    [ -n "$missing" ] || return 0
+    if [ "$(id -u)" -ne 0 ] && [ -z "$SUDO" ]; then
+        fail "missing packages and no sudo or doas available. Ask an administrator to install: $missing"
     fi
-    if ! venv_ready; then
-        plan+=("  - numpy and PyTorch (CPU) into the $VENV folder of this project, about 200 MB")
+
+    say "installing system packages with $MANAGER: $missing (you may be asked for your password)"
+    case "$MANAGER" in
+        apt-get)
+            $SUDO apt-get update
+            $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y $missing
+            ;;
+        dnf)
+            $SUDO dnf install -y $missing
+            ;;
+        pacman)
+            $SUDO pacman -Sy --needed --noconfirm $missing 2>&1 | quiet_prompts
+            ;;
+        zypper)
+            $SUDO zypper --non-interactive install $missing
+            ;;
+    esac
+    record_add_packages $(installed_subset $missing)
+}
+
+[ -f checkpoints/latest.pt ] || fail "checkpoints/latest.pt is missing; the AI cannot play without it."
+[ -f checkpoints/flex_constants.json ] || warn "checkpoints/flex_constants.json is missing, the AI will use default formation constants"
+
+NEEDS_PACKAGES=false
+if ! have_build_tools || ! have_python_venv; then NEEDS_PACKAGES=true; fi
+
+printf '\n\033[1;33mThis will install:\033[0m\n'
+if [ "$NEEDS_PACKAGES" = true ]; then
+    if [ -n "$MANAGER" ]; then
+        printf '  - system packages with %s: %s (needs your password)\n' "$MANAGER" "$(missing_subset $PACKAGES)"
+    else
+        printf '  - gcc, make, pkg-config, SDL2 development packages, python3 with venv\n'
     fi
-    plan+=("  - then compile ./game in this folder")
-    printf '\n\033[1;33mThis will install:\033[0m\n'
-    printf '%s\n' "${plan[@]}"
-    if [ "$ASSUME_YES" = true ]; then return; fi
-    if [ ! -t 0 ]; then
-        fail "no terminal to ask for confirmation. Run ./install/install.sh --yes to install without asking."
-    fi
-    printf '\nThe package manager may print its own "Proceed? [Y/n]" line. It is answered automatically with the choice you make here.\n'
-    local answer
+fi
+venv_ready || printf '  - numpy and PyTorch (CPU) into the %s folder of this project, about 200 MB\n' "$VENV"
+printf '  - then compile ./game in this folder\n'
+if [ -d "$VENV" ] && [ "$(record_get venv_created)" != 1 ]; then
+    printf '\n\033[1;33mAlready here, used as is and never removed by uninstall.sh:\033[0m\n  - the %s folder\n' "$VENV"
+fi
+
+if [ "$ASSUME_YES" != true ]; then
+    [ -t 0 ] || fail "no terminal to ask for confirmation. Run ./install/install.sh --yes to install without asking."
     read -r -p $'\nContinue? [Y/n] ' answer
     case "${answer,,}" in
         ""|y|yes|s|sim) ;;
         *) printf '\nCancelled. Nothing was installed.\n'; exit 0 ;;
     esac
-}
+fi
 
-confirm_plan
-
-if have_build_tools && have_python_venv; then
-    say "build tools, SDL2 and python are already installed"
-else
+if [ "$NEEDS_PACKAGES" = true ]; then
     install_system_packages
     have_build_tools || fail "SDL2 libraries are still missing after installing packages. Check that pkg-config finds: $PKG_CONFIG_MODULES"
     have_python_venv || fail "python with venv support is still missing after installing packages."
+else
+    say "build tools, SDL2 and python are already installed"
 fi
 
 if venv_ready; then
@@ -152,6 +119,7 @@ else
         "$candidate" -c "import venv, ensurepip" >/dev/null 2>&1 || continue
         say "creating python environment with $($candidate --version 2>&1)"
         rm -rf "$VENV"
+        record_set venv_created 1
         "$candidate" -m venv "$VENV" || continue
         if install_into_venv; then
             installed=true
@@ -167,13 +135,12 @@ fi
 
 venv_ready || fail "the python environment in $VENV cannot import torch and numpy."
 
-
 say "compiling the game"
 make release -j"$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 [ -x game ] || fail "compilation finished but ./game was not produced."
 
 if grep -qi microsoft /proc/version 2>/dev/null && [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
-    say "warning: WSL without a display detected; the game needs WSLg (Windows 11) to open a window"
+    warn "WSL without a display detected; the game needs WSLg (Windows 11) to open a window"
 fi
 
-say "done. Start the game with: ./game"
+say "done. Start the game with: ./game    To remove it and everything this installed: ./install/uninstall.sh"
