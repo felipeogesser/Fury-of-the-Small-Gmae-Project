@@ -2,6 +2,7 @@
 #include "main_menu_internal.h"
 #include "credits_panel.h"
 #include "engine_internal.h"
+#include "language_prompt.h"
 #include "localization.h"
 #include "run.h"
 #include "save.h"
@@ -45,10 +46,17 @@ void main_menu_init(void) {
     main_menu.buttons[MAIN_MENU_CONTINUE].is_enabled = has_saves;
     main_menu.buttons[MAIN_MENU_LOAD].is_enabled = has_saves;
     credits_panel_reset();
+    language_prompt_reset();
 
 }
 
 void main_menu_input(SDL_Event *e) {
+
+    if (language_prompt_is_open()) {
+        language_prompt_input(e);
+        if (!language_prompt_is_open()) main_menu_init();
+        return;
+    }
 
     if (credits_panel_input(e)) return;
 
@@ -99,6 +107,7 @@ void main_menu_render(void) {
 
     ui_text(UI_FONT_SMALL, localized(TEXT_ESC_TO_QUIT), center_x, (int)WINDOW_SIZE_Y - 48, ui_color_muted, UI_ALIGN_CENTER);
     credits_panel_render();
+    language_prompt_render();
 
 }
 
