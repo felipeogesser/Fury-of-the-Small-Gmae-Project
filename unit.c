@@ -11,6 +11,7 @@
 #include "rng.h"
 #include "sprites_internal.h"
 #include <stddef.h>
+#include <math.h>
 
 #define OFFSET_OF(type, member) offsetof(type, member)
 #define SIZE_OF(type, member) (sizeof(((type *)0)->member))

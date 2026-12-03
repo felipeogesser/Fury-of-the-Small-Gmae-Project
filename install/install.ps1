@@ -106,7 +106,7 @@ function Find-Msys {
 }
 
 function Find-Python {
-    $check = 'import sys, struct; assert struct.calcsize("P") == 8; assert "WindowsApps" not in sys.executable; print(sys.executable)'
+    $check = 'import sys, struct; assert struct.calcsize(''P'') == 8; assert ''WindowsApps'' not in sys.executable; print(sys.executable)'
     $launchers = @()
     if (Test-Command 'py') { $launchers += (Get-Command 'py').Source }
     foreach ($path in @((Join-Path $env:LOCALAPPDATA 'Programs\Python\Launcher\py.exe'), (Join-Path $env:WINDIR 'py.exe'))) {
