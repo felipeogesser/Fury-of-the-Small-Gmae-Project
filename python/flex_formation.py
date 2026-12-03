@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import sys
 from dataclasses import asdict, dataclass, fields
 
 import numpy as np
@@ -13,7 +14,15 @@ from influence import SECTORS
 PUSH = 1
 HOLD = 0
 REFUSE = -1
-TUNED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "checkpoints", "flex_constants.json")
+
+
+def project_root():
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.dirname(os.path.abspath(sys.executable)))
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+
+
+TUNED_PATH = os.path.join(project_root(), "checkpoints", "flex_constants.json")
 
 
 @dataclass

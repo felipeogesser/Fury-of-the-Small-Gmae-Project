@@ -37,3 +37,13 @@ Projeto em fase inicial de prototipagem.
 
 - RFC do projeto
 - GDD (Game Design Document)
+## Compilar a partir do código
+
+**Linux:** `./install.sh` instala as dependências (gcc, SDL2, Python com PyTorch), compila e gera `./game`.
+
+**Windows:** dê dois cliques em `install.bat`. Ele instala o MSYS2 e o Python 3.12 se faltarem, compila e gera `game.exe`.
+
+## Gerar os pacotes para distribuição
+
+- Linux: `linux/package.sh` gera `dist/FuryOfTheSmall-linux-<arch>.tar.gz`
+- Windows (terminal MSYS2 UCRT64): `bash windows/package.sh` gera `dist/FuryOfTheSmall-windows-x64.zip`

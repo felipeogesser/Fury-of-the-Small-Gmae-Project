@@ -6,12 +6,16 @@ game_debug
 windows/game_res.o
 dist/
 build/
+.venv/
+.venv-package/
 
 python/__pycache__/
 python/tune_line.py
 python/upgrade_checkpoint.py
 
-checkpoints/
+checkpoints/*
+!checkpoints/latest.pt
+!checkpoints/flex_constants.json
 checkpoints_*/
 stages/
 

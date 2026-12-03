@@ -7,7 +7,8 @@ PLATFORM_LIBS = -lpthread
 RESOURCE = windows/game_res.o
 EXE = .exe
 else
-CFLAGS_RELEASE = -O2 -march=native
+ARCH ?= -march=native
+CFLAGS_RELEASE = -O2 $(ARCH)
 SANITIZE = -fsanitize=address,undefined
 PLATFORM_LIBS =
 RESOURCE =
@@ -178,7 +179,7 @@ debug: CFLAGS = $(CFLAGS_DEBUG)
 debug: $(OUT_DEBUG)
 
 $(OUT): $(OBJ) $(RESOURCE)
-	$(CC) $(OBJ) $(RESOURCE) $(CFLAGS) $(SDLFLAGS) -lm $(PLATFORM_LIBS) -o $(OUT)
+	$(CC) $(OBJ) $(RESOURCE) $(CFLAGS) $(SDLFLAGS) -lm $(PLATFORM_LIBS) $(EXTRA_LDFLAGS) -o $(OUT)
 
 $(OUT_DEBUG): $(OBJ) $(RESOURCE)
 	$(CC) $(OBJ) $(RESOURCE) $(CFLAGS) $(SDLFLAGS) -lm $(PLATFORM_LIBS) -o $(OUT_DEBUG)
