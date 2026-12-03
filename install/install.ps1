@@ -1,10 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Set-StrictMode -Version 2
-Set-Location -LiteralPath $PSScriptRoot
+$Root = Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $Root
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$VenvPython = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
+$VenvPython = Join-Path $Root '.venv\Scripts\python.exe'
 $TorchIndex = 'https://download.pytorch.org/whl/cpu'
 $MsysInstallerUrl = 'https://github.com/msys2/msys2-installer/releases/latest/download/msys2-x86_64-latest.exe'
 $PythonInstallerUrl = 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe'
@@ -62,11 +63,11 @@ function Save-Download([string]$Url, [string]$Name) {
 if (-not [Environment]::Is64BitOperatingSystem) { Fail 'the game needs 64-bit Windows.' }
 if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { Warn 'ARM Windows detected. The build runs through x64 emulation and may be slow or fail.' }
 
-if ($PSScriptRoot -match '[^\x00-\x7F]') { Warn "the folder path contains non-English characters ($PSScriptRoot). If the build fails, move the project to a simple path such as C:\Games\cgame." }
-if ($PSScriptRoot -like "*OneDrive*") { Warn 'the project is inside OneDrive. Syncing the python environment is slow and can break it. A folder such as C:\Games\cgame is safer.' }
+if ($Root -match '[^\x00-\x7F]') { Warn "the folder path contains non-English characters ($Root). If the build fails, move the project to a simple path such as C:\Games\cgame." }
+if ($Root -like "*OneDrive*") { Warn 'the project is inside OneDrive. Syncing the python environment is slow and can break it. A folder such as C:\Games\cgame is safer.' }
 
 $longPaths = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -ErrorAction SilentlyContinue
-if ($PSScriptRoot.Length -gt 80 -and (-not $longPaths -or $longPaths.LongPathsEnabled -ne 1)) {
+if ($Root.Length -gt 80 -and (-not $longPaths -or $longPaths.LongPathsEnabled -ne 1)) {
     Warn 'the project path is long and Windows long paths are disabled. Installing PyTorch may fail; move the project to a short path such as C:\Games\cgame if it does.'
 }
 
@@ -173,7 +174,7 @@ if (-not (Test-Path -LiteralPath 'checkpoints\latest.pt')) { Fail 'checkpoints\l
 if (-not (Test-Path -LiteralPath 'checkpoints\flex_constants.json')) { Warn 'checkpoints\flex_constants.json is missing, the AI will use default formation constants.' }
 
 Say 'installing compiler and SDL2, then compiling the game'
-if ((Invoke-Msys 'bash windows/build_msys.sh') -ne 0) { Fail 'compiling the game failed. Read the messages above.' }
+if ((Invoke-Msys 'bash install/build_msys.sh') -ne 0) { Fail 'compiling the game failed. Read the messages above.' }
 if (-not (Test-Path -LiteralPath 'game.exe')) { Fail 'compilation finished but game.exe was not produced.' }
 
 Say 'done. Start the game by double-clicking game.exe in this folder.'
