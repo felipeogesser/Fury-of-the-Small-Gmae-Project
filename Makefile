@@ -3,8 +3,9 @@ CC = gcc
 ifeq ($(OS),Windows_NT)
 CFLAGS_RELEASE = -O2
 SANITIZE =
-PLATFORM_LIBS = -lpthread
+PLATFORM_LIBS = -lpthread -Bwindows/override_
 RESOURCE = windows/game_res.o
+MANIFEST_GUARD = windows/override_default-manifest.o
 EXE = .exe
 else
 ARCH ?= -march=native
@@ -12,6 +13,7 @@ CFLAGS_RELEASE = -O2 $(ARCH)
 SANITIZE = -fsanitize=address,undefined
 PLATFORM_LIBS =
 RESOURCE =
+MANIFEST_GUARD =
 EXE =
 endif
 
@@ -178,11 +180,14 @@ release: $(OUT)
 debug: CFLAGS = $(CFLAGS_DEBUG)
 debug: $(OUT_DEBUG)
 
-$(OUT): $(OBJ) $(RESOURCE)
+$(OUT): $(OBJ) $(RESOURCE) $(MANIFEST_GUARD)
 	$(CC) $(OBJ) $(RESOURCE) $(CFLAGS) $(SDLFLAGS) -lm $(PLATFORM_LIBS) $(EXTRA_LDFLAGS) -o $(OUT)
 
-$(OUT_DEBUG): $(OBJ) $(RESOURCE)
+$(OUT_DEBUG): $(OBJ) $(RESOURCE) $(MANIFEST_GUARD)
 	$(CC) $(OBJ) $(RESOURCE) $(CFLAGS) $(SDLFLAGS) -lm $(PLATFORM_LIBS) -o $(OUT_DEBUG)
+
+windows/override_default-manifest.o: windows/no_default_manifest.c
+	$(CC) -c windows/no_default_manifest.c -o windows/override_default-manifest.o
 
 windows/game_res.o: windows/game.rc windows/game.manifest windows/icon.ico
 	windres --include-dir windows windows/game.rc -O coff -o windows/game_res.o
@@ -193,4 +198,4 @@ windows/game_res.o: windows/game.rc windows/game.manifest windows/icon.ico
 -include $(OBJ:.o=.d)
 
 clean:
-	rm -f $(OBJ) $(OBJ:.o=.d) $(OUT) $(OUT_DEBUG) $(RESOURCE)
+	rm -f $(OBJ) $(OBJ:.o=.d) $(OUT) $(OUT_DEBUG) $(RESOURCE) $(MANIFEST_GUARD)

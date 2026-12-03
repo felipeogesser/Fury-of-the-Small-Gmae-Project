@@ -31,8 +31,18 @@ fi
 
 RECORDED_MANAGER="$(record_get manager)"
 PACKAGES_TO_REMOVE=""
+PACKAGES_NEEDED_ELSEWHERE=""
 if [ -n "$(record_get packages)" ] && [ "$RECORDED_MANAGER" = "$MANAGER" ]; then
-    PACKAGES_TO_REMOVE="$(installed_subset $(record_get packages))"
+    still_installed="$(installed_subset $(record_get packages))"
+    PACKAGES_TO_REMOVE="$(removable_subset $still_installed)"
+    for package in $still_installed; do
+        case " $PACKAGES_TO_REMOVE " in *" $package "*) ;; *) PACKAGES_NEEDED_ELSEWHERE="$PACKAGES_NEEDED_ELSEWHERE $package" ;; esac
+    done
+    PACKAGES_NEEDED_ELSEWHERE="${PACKAGES_NEEDED_ELSEWHERE# }"
+    if [ -n "$PACKAGES_TO_REMOVE" ] && ! removal_stays_inside $PACKAGES_TO_REMOVE; then
+        PACKAGES_NEEDED_ELSEWHERE="$(echo $PACKAGES_NEEDED_ELSEWHERE $PACKAGES_TO_REMOVE)"
+        PACKAGES_TO_REMOVE=""
+    fi
 fi
 REMOVE_VENV=false
 if [ "$(record_get venv_created)" = 1 ] && [ -d "$VENV" ]; then REMOVE_VENV=true; fi
@@ -42,8 +52,9 @@ printf '  - ./game and the compiled files in this folder\n'
 [ "$REMOVE_VENV" = true ] && printf '  - the %s folder (numpy and PyTorch for the game)\n' "$VENV"
 [ -n "$PACKAGES_TO_REMOVE" ] && printf '  - system packages added by install.sh: %s (needs your password)\n' "$PACKAGES_TO_REMOVE"
 
-printf '\n\033[1;33mKept, because install.sh did not install them:\033[0m\n'
+printf '\n\033[1;33mKept:\033[0m\n'
 printf '  - every system package that was already installed before install.sh\n'
+[ -n "$PACKAGES_NEEDED_ELSEWHERE" ] && printf '  - %s: installed by install.sh, but other software on this computer now needs them\n' "$PACKAGES_NEEDED_ELSEWHERE"
 if [ -d "$VENV" ] && [ "$REMOVE_VENV" != true ]; then printf '  - the %s folder: it existed before install.sh\n' "$VENV"; fi
 [ -f "$RECORD" ] || warn "no install record was found, so only the files built in this folder will be removed."
 
@@ -76,8 +87,10 @@ if [ -n "$PACKAGES_TO_REMOVE" ]; then
     esac
     set -e
     left="$(installed_subset $PACKAGES_TO_REMOVE)"
-    record_set packages "$left"
-    [ -z "$left" ] || problems+=("these packages were kept because other software needs them, or removing them failed: $left")
+    [ -z "$left" ] || problems+=("removing these packages failed: $left")
+fi
+if [ -f "$RECORD" ] && [ -n "$(record_get packages)" ]; then
+    record_set packages "$(installed_subset $(record_get packages))"
 fi
 
 if [ "$REMOVE_SAVES" = true ]; then
@@ -92,5 +105,9 @@ if [ "${#problems[@]}" -gt 0 ]; then
     exit 1
 fi
 
+if [ -n "$(record_get packages)" ]; then
+    say "done. Kept $(record_get packages) because other software on this computer needs them. Run ./install/uninstall.sh again later to remove them once nothing needs them anymore."
+    exit 0
+fi
 rm -f "$RECORD"
 say "done. Everything install.sh added is gone. You can now delete the folder $PWD."

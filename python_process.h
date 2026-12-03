@@ -18,7 +18,7 @@ enum PythonReadyResult {
     PYTHON_READY_TIMEOUT = 2
 };
 
-void python_process_spawn(const PythonProcessConfig *config);
+_Bool python_process_spawn(const PythonProcessConfig *config);
 _Bool python_process_is_alive(void);
 enum PythonReadyResult python_process_wait_ready(const SharedMemoryControl *control, unsigned int timeout_ms);
 void python_process_stop(SharedMemoryControl *control, unsigned int timeout_ms);
