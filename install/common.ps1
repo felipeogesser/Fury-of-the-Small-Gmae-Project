@@ -7,7 +7,8 @@ Set-Location -LiteralPath $Root
 
 $Deps = Join-Path $Root 'deps'
 $LongPathMarker = Join-Path $Deps 'long-paths-enabled-by-installer'
-$SavesPath = Join-Path $env:APPDATA 'cgame\cgame'
+$SavesPath = Join-Path ([Environment]::GetFolderPath('ApplicationData', 'DoNotVerify')) 'cgame\cgame'
+$CommonVersion = 3
 $FileSystemKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
 
 function Test-LaunchedFromExplorer {
