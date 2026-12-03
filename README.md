@@ -37,13 +37,20 @@ Projeto em fase inicial de prototipagem.
 
 - RFC do projeto
 - GDD (Game Design Document)
+
+## Jogar
+
+- **Windows:** baixe `FuryOfTheSmall-Setup.exe` e dê dois cliques.
+- **Linux:** baixe `FuryOfTheSmall-x86_64.AppImage`, depois `chmod +x FuryOfTheSmall-x86_64.AppImage && ./FuryOfTheSmall-x86_64.AppImage`.
+
 ## Compilar a partir do código
 
-**Linux:** `./install.sh` instala as dependências (gcc, SDL2, Python com PyTorch), compila e gera `./game`.
+Veja `install/requirements.txt` para o que é necessário.
 
-**Windows:** dê dois cliques em `install.bat`. Ele instala o MSYS2 e o Python 3.12 se faltarem, compila e gera `game.exe`.
+- **Linux:** `./install/install.sh` instala o que faltar, compila e gera `./game`.
+- **Windows:** dê dois cliques em `install\install.bat`. Ele instala o MSYS2 e o Python 3.12 se faltarem, compila e gera `game.exe`.
 
-## Gerar os pacotes para distribuição
+## Gerar os executáveis prontos
 
-- Linux: `linux/package.sh` gera `dist/FuryOfTheSmall-linux-<arch>.tar.gz`
-- Windows (terminal MSYS2 UCRT64): `bash windows/package.sh` gera `dist/FuryOfTheSmall-windows-x64.zip`
+- **Linux:** `packaging/package_linux.sh` gera `dist/FuryOfTheSmall-<arch>.AppImage`.
+- **Windows** (terminal MSYS2 UCRT64): `bash packaging/package_windows.sh` gera `dist/FuryOfTheSmall-Setup.exe`.

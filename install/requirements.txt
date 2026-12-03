@@ -1,0 +1,54 @@
+Fury of the Small - requirements for building from source
+==========================================================
+
+If you only want to play, download the prebuilt game instead:
+  Windows: FuryOfTheSmall-Setup.exe   (double-click it)
+  Linux:   FuryOfTheSmall-x86_64.AppImage   (chmod +x it, then run it)
+
+The install scripts in this folder install everything listed below that is
+missing. You only need to provide what is marked "you provide".
+
+
+Hardware
+--------
+- 64-bit CPU (x86_64)
+- 4 GB RAM
+- 2 GB free disk space (most of it is PyTorch)
+- Graphics with OpenGL or Direct3D support
+
+
+Linux                                     run: ./install/install.sh
+-----
+You provide:
+- A desktop session (X11 or Wayland)
+- An internet connection
+- sudo or doas rights, only if packages below are missing
+- A distribution that uses apt, dnf, pacman or zypper
+  (Debian, Ubuntu, Mint, Fedora, Arch, Manjaro, openSUSE ...)
+
+Installed by the script:
+- gcc and make
+- pkg-config
+- SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (development packages)
+- Python 3.10 to 3.14 with venv
+- Python packages in .venv: numpy >= 1.24, torch >= 2.1 (CPU build)
+
+
+Windows 10 or 11 (64-bit)                 double-click: install\install.bat
+-------------------------
+You provide:
+- An internet connection
+- The project in a short folder without OneDrive, for example C:\Games\cgame
+
+Installed by the script:
+- MSYS2 in C:\msys64 (compiler environment)
+    make, gcc, pkgconf, SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (UCRT64)
+- Python 3.12 (64-bit, for the current user)
+- Python packages in .venv: numpy >= 1.24, torch >= 2.1 (CPU build)
+
+
+Files that must be in the project
+---------------------------------
+- checkpoints/latest.pt             trained AI network
+- checkpoints/flex_constants.json   tuned AI formation constants
+- assets/, tutorial.csv, tutorial.json, inventory.json

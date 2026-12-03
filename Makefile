@@ -184,7 +184,7 @@ $(OUT): $(OBJ) $(RESOURCE)
 $(OUT_DEBUG): $(OBJ) $(RESOURCE)
 	$(CC) $(OBJ) $(RESOURCE) $(CFLAGS) $(SDLFLAGS) -lm $(PLATFORM_LIBS) -o $(OUT_DEBUG)
 
-windows/game_res.o: windows/game.rc windows/game.manifest
+windows/game_res.o: windows/game.rc windows/game.manifest windows/icon.ico
 	windres --include-dir windows windows/game.rc -O coff -o windows/game_res.o
 
 %.o: %.c

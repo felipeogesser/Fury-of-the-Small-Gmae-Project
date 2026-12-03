@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$(readlink -f "$0")")"
+cd "$(dirname "$(readlink -f "$0")")/.."
 
 VENV=".venv"
 TORCH_INDEX="https://download.pytorch.org/whl/cpu"
@@ -12,7 +12,7 @@ say() { printf '\n\033[1;33m==> %s\033[0m\n' "$*"; }
 fail() { printf '\n\033[1;31merror: %s\033[0m\n' "$*" >&2; exit 1; }
 
 if [ "$(uname -s)" != "Linux" ]; then
-    fail "this script is for Linux. On Windows run install.bat instead."
+    fail "this script is for Linux. On Windows run install\\install.bat instead."
 fi
 
 if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
