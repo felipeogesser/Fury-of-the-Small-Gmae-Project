@@ -27,7 +27,8 @@ static const SettingDef setting_defs[SETTING_COUNT] = {
     [SETTING_MUSIC_VOLUME] = {2, 6, 0, 10, audio_set_music_volume},
     [SETTING_SFX_VOLUME] = {3, 7, 0, 10, audio_set_sfx_volume},
     [SETTING_LANGUAGE] = {4, 0, 0, 1, NULL},
-    [SETTING_TUTORIAL] = {5, 1, 0, 1, NULL}
+    [SETTING_TUTORIAL] = {5, 1, 0, 1, NULL},
+    [SETTING_LANGUAGE_CHOSEN] = {6, 0, 0, 1, NULL}
 };
 
 static int32_t values[SETTING_COUNT];

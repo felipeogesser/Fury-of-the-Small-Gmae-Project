@@ -137,6 +137,7 @@ SRC = \
 	save_file.c \
 	save_slots.c \
 	load_menu.c \
+	language_prompt.c \
 	localization.c \
 	scene_handler.c \
 	scenery_paint.c \
