@@ -15,6 +15,7 @@
 #include "unit_internal.h"
 #include <stddef.h>
 #include <math.h>
+#include <stdio.h>
 
 // private prototypes
 static void link_army_memory_hierarchy(

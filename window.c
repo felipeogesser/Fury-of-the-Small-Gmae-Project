@@ -2,6 +2,7 @@
 #include "engine_internal.h"
 #include "window_settings.h"
 #include <SDL2/SDL.h>
+#include <stdio.h>
 
 static void create_SDL_window(void) {
     

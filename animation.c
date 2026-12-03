@@ -9,6 +9,7 @@
 #include <SDL_image.h>
 #include <stddef.h>
 #include <stdbool.h>
+#include <stdio.h>
 
 #define ANIMATION_FPS 10
 #define FRAME_DURATION (1000 / ANIMATION_FPS)

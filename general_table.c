@@ -23,6 +23,7 @@
 #include <math.h>
 #include <SDL2/SDL.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 // private prototypes
 static void allocate_mock_soa_memory(
