@@ -18,7 +18,6 @@ stages/
 assets/sounds/SwordBattle_BW.54354.wav
 assets/sounds/u_l5xum8z250-losing-horn-313723.mp3
 
-battleplan_copy.c
 renderer.c
 
 .bash_profile
@@ -30,7 +29,4 @@ renderer.c
 .zprofile
 .zshrc
 
-.claude/
-.mcp.json
-.idea
 .vscode
