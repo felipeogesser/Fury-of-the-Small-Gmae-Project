@@ -34,5 +34,5 @@ renderer.c
 .zshrc
 
 .vscode
-install/install-record.json
 install/install-record
+deps/

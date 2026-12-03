@@ -6,10 +6,12 @@
 #include <time.h>
 
 #ifdef _WIN32
-#define PLATFORM_VENV_PYTHON ".venv/Scripts/python.exe"
+#define PLATFORM_SOURCE_PYTHON "deps/python/python.exe"
+#define PLATFORM_PYTHON_FLAGS "-E", "-s",
 #define PLATFORM_FROZEN_AGENT "ai/agent.exe"
 #else
-#define PLATFORM_VENV_PYTHON ".venv/bin/python"
+#define PLATFORM_SOURCE_PYTHON ".venv/bin/python"
+#define PLATFORM_PYTHON_FLAGS
 #define PLATFORM_FROZEN_AGENT "ai/agent"
 #endif
 

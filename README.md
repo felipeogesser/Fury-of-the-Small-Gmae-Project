@@ -47,8 +47,8 @@ Projeto em fase inicial de prototipagem.
 
 Veja `install/requirements.txt` para o que é necessário.
 
-- **Linux:** `./install/install.sh` instala o que faltar, compila e gera `./game`.
-- **Windows:** dê dois cliques em `install\install.bat`. Ele instala o MSYS2 e o Python 3.12 se faltarem, compila e gera `game.exe`.
+- **Linux:** `./install/install.sh` instala o que faltar, compila e gera `./game`. Para remover: `./install/uninstall.sh`.
+- **Windows:** dê dois cliques em `install\install.bat`. Ele baixa Python, compilador e SDL2 portáteis para a pasta `deps` do projeto (nada é instalado no resto do computador), compila e gera `game.exe`. Para remover tudo: `install\uninstall.bat`.
 
 ## Gerar os executáveis prontos
 

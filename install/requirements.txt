@@ -34,31 +34,40 @@ Installed by the script:
 - Python packages in .venv: numpy >= 1.24, torch >= 2.1 (CPU build)
 
 
-Windows 10 or 11 (64-bit)                 double-click: install\install.bat
--------------------------
+Windows 10 (version 1803 or newer) or 11, 64-bit   double-click: install\install.bat
+-------------------------------------------------
 You provide:
 - Smart App Control turned OFF. It blocks the compiler and any program you
   compile yourself, so building from source is impossible while it is on.
   Start > Windows Security > App & browser control > Smart App Control settings
   (Players who just want to play should use FuryOfTheSmall-Setup.exe instead.)
 - An internet connection
+- About 4 GB free disk space while installing, 2 GB afterwards
 - The project in a short folder without OneDrive, for example C:\Games\cgame
+  (folder paths longer than 85 characters need Windows long path support,
+  which the installer turns on after asking for administrator permission)
 
-Installed by the script:
-- MSYS2 in C:\msys64 (compiler environment)
-    make, gcc, pkgconf, SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (UCRT64)
-- Python 3.12 (64-bit, for the current user)
-- Python packages in .venv: numpy >= 1.24, torch >= 2.1 (CPU build)
+Downloaded by the script into the deps folder of the project, nothing else:
+- Python 3.12, portable build (python-build-standalone)
+- GCC 16.2 compiler with make, portable build (WinLibs, UCRT)
+- SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (official prebuilt libraries)
+- Python packages: numpy >= 1.24, torch (CPU build), msvc-runtime
+Every download is checked against a SHA-256 checksum before it is used.
+No Python, compiler, registry entry or PATH change is installed on the
+computer. A Python you already have is never used or touched.
 
 
 Uninstalling
 ------------
-Linux:   ./install/uninstall.sh
 Windows: double-click install\uninstall.bat
+         Deletes the deps folder and the built game files. Nothing else was
+         installed, so nothing else needs removing.
 
-The installers write down what they installed (install/install-record*).
-The uninstallers remove only that: a Python, MSYS2 or system package that was
-already on the computer before the install is never removed.
+Linux:   ./install/uninstall.sh
+         install.sh writes down which system packages it installed
+         (install/install-record). uninstall.sh removes only those, and keeps
+         any of them that other software on the computer now depends on.
+         Packages that were already installed before are never removed.
 
 
 Files that must be in the project

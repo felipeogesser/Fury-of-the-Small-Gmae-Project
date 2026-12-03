@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-void python_process_spawn(const PythonProcessConfig *config) {
+_Bool python_process_spawn(const PythonProcessConfig *config) {
 
     const char *shm_name = config->shared_name;
     if (shm_name[0] == '/') shm_name++;
@@ -21,6 +21,7 @@ void python_process_spawn(const PythonProcessConfig *config) {
 
     char *script_argv[] = {
         (char *)config->python_path,
+        PLATFORM_PYTHON_FLAGS
         (char *)config->script_path,
         "--shm", (char *)shm_name,
         "--mode", (char *)mode,
@@ -29,7 +30,7 @@ void python_process_spawn(const PythonProcessConfig *config) {
     };
 
     const _Bool is_frozen = platform_file_exists(config->frozen_agent_path);
-    if (!platform_child_spawn(is_frozen ? frozen_argv : script_argv)) exit(EXIT_FAILURE);
+    return platform_child_spawn(is_frozen ? frozen_argv : script_argv);
 
 }
 

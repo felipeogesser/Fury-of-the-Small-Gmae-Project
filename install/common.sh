@@ -87,3 +87,54 @@ record_add_packages() {
 quiet_prompts() {
     { grep -v --line-buffered -E '\[[Yy]/[Nn]\]' || true; }
 }
+
+package_requirers() {
+    case "$MANAGER" in
+        apt-get)
+            apt-cache rdepends --installed --no-recommends --no-suggests --no-enhances --no-conflicts --no-breaks --no-replaces "$1" 2>/dev/null |
+                awk 'NR > 2 { gsub(/[ |]/, ""); sub(/:.*/, ""); if ($0 != "") print }'
+            ;;
+        dnf|zypper)
+            local provides
+            provides="$(rpm -q --provides "$1" 2>/dev/null | awk '{print $1}' | sort -u)"
+            [ -n "$provides" ] && rpm -q --whatrequires --qf '%{NAME}\n' $provides 2>/dev/null | grep -v '^no package requires' | sort -u
+            ;;
+        pacman)
+            pacman -Qi "$1" 2>/dev/null | sed -n 's/^Required By *: //p' | tr ' ' '\n' | grep -v -e '^None$' -e '^$'
+            ;;
+    esac
+    return 0
+}
+
+removable_subset() {
+    local keep=" $* " changed=true package requirer
+    while [ "$changed" = true ]; do
+        changed=false
+        for package in $keep; do
+            for requirer in $(package_requirers "$package"); do
+                [ "$requirer" = "$package" ] && continue
+                case "$keep" in
+                    *" $requirer "*) ;;
+                    *) keep="${keep/ $package / }"; changed=true; break ;;
+                esac
+            done
+        done
+    done
+    echo $keep
+}
+
+removal_stays_inside() {
+    local extra
+    case "$MANAGER" in
+        apt-get)
+            extra="$(apt-get -s remove "$@" 2>/dev/null | awk '/^Remv /{print $2}' | sed 's/:.*//' | grep -vxF -f <(printf '%s\n' "$@") || true)"
+            [ -z "$extra" ]
+            ;;
+        dnf|zypper)
+            rpm -e --test "$@" >/dev/null 2>&1
+            ;;
+        *)
+            return 0
+            ;;
+    esac
+}
