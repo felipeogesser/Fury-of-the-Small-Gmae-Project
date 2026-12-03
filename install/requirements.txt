@@ -37,6 +37,10 @@ Installed by the script:
 Windows 10 or 11 (64-bit)                 double-click: install\install.bat
 -------------------------
 You provide:
+- Smart App Control turned OFF. It blocks the compiler and any program you
+  compile yourself, so building from source is impossible while it is on.
+  Start > Windows Security > App & browser control > Smart App Control settings
+  (Players who just want to play should use FuryOfTheSmall-Setup.exe instead.)
 - An internet connection
 - The project in a short folder without OneDrive, for example C:\Games\cgame
 
@@ -45,6 +49,16 @@ Installed by the script:
     make, gcc, pkgconf, SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (UCRT64)
 - Python 3.12 (64-bit, for the current user)
 - Python packages in .venv: numpy >= 1.24, torch >= 2.1 (CPU build)
+
+
+Uninstalling
+------------
+Linux:   ./install/uninstall.sh
+Windows: double-click install\uninstall.bat
+
+The installers write down what they installed (install/install-record*).
+The uninstallers remove only that: a Python, MSYS2 or system package that was
+already on the computer before the install is never removed.
 
 
 Files that must be in the project
