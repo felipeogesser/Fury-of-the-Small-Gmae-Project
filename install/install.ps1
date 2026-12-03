@@ -9,6 +9,7 @@ $VenvPython = Join-Path $Root '.venv\Scripts\python.exe'
 $TorchIndex = 'https://download.pytorch.org/whl/cpu'
 $MsysInstallerUrl = 'https://github.com/msys2/msys2-installer/releases/latest/download/msys2-x86_64-latest.exe'
 $PythonInstallerUrl = 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe'
+$LongPathLimit = 60
 $PythonVersions = @('3.12', '3.13', '3.11', '3.10')
 
 function Say([string]$Message) { Write-Host "`n==> $Message" -ForegroundColor Yellow }
@@ -66,10 +67,33 @@ if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { Warn 'ARM Windows detected. The b
 if ($Root -match '[^\x00-\x7F]') { Warn "the folder path contains non-English characters ($Root). If the build fails, move the project to a simple path such as C:\Games\cgame." }
 if ($Root -like "*OneDrive*") { Warn 'the project is inside OneDrive. Syncing the python environment is slow and can break it. A folder such as C:\Games\cgame is safer.' }
 
-$longPaths = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -ErrorAction SilentlyContinue
-if ($Root.Length -gt 80 -and (-not $longPaths -or $longPaths.LongPathsEnabled -ne 1)) {
-    Warn 'the project path is long and Windows long paths are disabled. Installing PyTorch may fail; move the project to a short path such as C:\Games\cgame if it does.'
+function Test-Venv {
+    if (-not (Test-Path -LiteralPath $VenvPython)) { return $false }
+    return ($null -ne (Get-NativeOutput $VenvPython @('-c', 'import torch, numpy')))
 }
+
+function Test-LongPaths {
+    $value = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -ErrorAction SilentlyContinue
+    return ($null -ne $value -and $value.LongPathsEnabled -eq 1)
+}
+
+function Confirm-LongPaths {
+    if ($Root.Length -le $LongPathLimit -or (Test-LongPaths)) { return }
+    Say "the project folder path is long ($($Root.Length) characters) and Windows long path support is off. PyTorch cannot be installed like this. Asking for administrator permission to turn long path support on."
+    $command = "Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name 'LongPathsEnabled' -Value 1 -Type DWord"
+    try {
+        Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -ArgumentList @('-NoProfile', '-Command', $command) | Out-Null
+    } catch {
+        Warn 'administrator permission was refused.'
+    }
+    if (-not (Test-LongPaths)) {
+        Fail "long path support is still off. Either accept the administrator prompt, or move the project to a short folder such as C:\Games\cgame (current folder: $Root) and run install.bat again. Nothing was installed."
+    }
+    Say 'long path support is on'
+}
+
+if (-not (Test-Path -LiteralPath 'checkpoints\latest.pt')) { Fail 'checkpoints\latest.pt is missing; the AI cannot play without it.' }
+if (-not (Test-Path -LiteralPath 'checkpoints\flex_constants.json')) { Warn 'checkpoints\flex_constants.json is missing, the AI will use default formation constants.' }
 
 function Find-Msys {
     $candidates = @()
@@ -80,6 +104,52 @@ function Find-Msys {
     }
     return $null
 }
+
+function Find-Python {
+    $check = 'import sys, struct; assert struct.calcsize("P") == 8; assert "WindowsApps" not in sys.executable; print(sys.executable)'
+    $launchers = @()
+    if (Test-Command 'py') { $launchers += (Get-Command 'py').Source }
+    foreach ($path in @((Join-Path $env:LOCALAPPDATA 'Programs\Python\Launcher\py.exe'), (Join-Path $env:WINDIR 'py.exe'))) {
+        if (Test-Path -LiteralPath $path) { $launchers += $path }
+    }
+    foreach ($launcher in $launchers) {
+        foreach ($version in $PythonVersions) {
+            $exe = Get-NativeOutput $launcher @("-$version", '-c', $check)
+            if ($exe) { return $exe }
+        }
+    }
+    foreach ($version in $PythonVersions) {
+        $folder = 'Python' + $version.Replace('.', '')
+        foreach ($root in @((Join-Path $env:LOCALAPPDATA 'Programs\Python'), $env:ProgramFiles)) {
+            $path = Join-Path (Join-Path $root $folder) 'python.exe'
+            if ((Test-Path -LiteralPath $path) -and (Get-NativeOutput $path @('-c', $check))) { return $path }
+        }
+    }
+    return $null
+}
+
+function Confirm-Plan {
+    $plan = @()
+    if (-not (Find-Msys)) { $plan += '  - MSYS2, the compiler environment (into C:\msys64)' }
+    $plan += '  - MSYS2 updates, plus make, gcc, pkgconf, SDL2, SDL2_ttf, SDL2_image and SDL2_mixer'
+    if (-not (Test-Venv)) {
+        if (-not (Test-Path -LiteralPath $VenvPython) -and -not (Find-Python)) { $plan += '  - Python 3.12 (64-bit, for the current user only)' }
+        $plan += '  - numpy and PyTorch (CPU) into the .venv folder of this project, about 200 MB'
+    }
+    $plan += '  - then compile game.exe in this folder'
+    Write-Host "`nThis will install:" -ForegroundColor Yellow
+    $plan | ForEach-Object { Write-Host $_ }
+    Write-Host "`nThe installers below print their own 'Proceed? [Y/n]' lines. Those are answered automatically with the choice you make here."
+    $answer = Read-Host "`nContinue? [Y/n]"
+    if ($answer -and $answer.Trim().ToLower() -notin @('y', 'yes', 's', 'sim')) {
+        Write-Host "`nCancelled. Nothing was installed."
+        exit 0
+    }
+}
+
+Confirm-Plan
+
+if (-not (Test-Venv)) { Confirm-LongPaths }
 
 $Msys = Find-Msys
 if (-not $Msys) {
@@ -108,34 +178,6 @@ if (Test-Path -LiteralPath (Join-Path $Msys 'var\lib\pacman\db.lck')) {
 Say 'updating MSYS2 (this can take a few minutes the first time)'
 Invoke-Msys 'pacman -Syu --noconfirm' | Out-Null
 if ((Invoke-Msys 'pacman -Syu --noconfirm') -ne 0) { Fail 'updating MSYS2 failed. Open "MSYS2 UCRT64" from the Start menu, run: pacman -Syu  and then run this script again.' }
-
-function Find-Python {
-    $check = 'import sys, struct; assert struct.calcsize("P") == 8; assert "WindowsApps" not in sys.executable; print(sys.executable)'
-    $launchers = @()
-    if (Test-Command 'py') { $launchers += (Get-Command 'py').Source }
-    foreach ($path in @((Join-Path $env:LOCALAPPDATA 'Programs\Python\Launcher\py.exe'), (Join-Path $env:WINDIR 'py.exe'))) {
-        if (Test-Path -LiteralPath $path) { $launchers += $path }
-    }
-    foreach ($launcher in $launchers) {
-        foreach ($version in $PythonVersions) {
-            $exe = Get-NativeOutput $launcher @("-$version", '-c', $check)
-            if ($exe) { return $exe }
-        }
-    }
-    foreach ($version in $PythonVersions) {
-        $folder = 'Python' + $version.Replace('.', '')
-        foreach ($root in @((Join-Path $env:LOCALAPPDATA 'Programs\Python'), $env:ProgramFiles)) {
-            $path = Join-Path (Join-Path $root $folder) 'python.exe'
-            if ((Test-Path -LiteralPath $path) -and (Get-NativeOutput $path @('-c', $check))) { return $path }
-        }
-    }
-    return $null
-}
-
-function Test-Venv {
-    if (-not (Test-Path -LiteralPath $VenvPython)) { return $false }
-    return ($null -ne (Get-NativeOutput $VenvPython @('-c', 'import torch, numpy')))
-}
 
 function Install-IntoVenv {
     if ((Invoke-Native $VenvPython @('-m', 'pip', 'install', '--upgrade', 'pip')) -ne 0) { return $false }
@@ -170,8 +212,6 @@ if (Test-Venv) {
     if (-not (Test-Venv)) { Fail 'the python environment in .venv cannot import torch and numpy.' }
 }
 
-if (-not (Test-Path -LiteralPath 'checkpoints\latest.pt')) { Fail 'checkpoints\latest.pt is missing; the AI cannot play without it.' }
-if (-not (Test-Path -LiteralPath 'checkpoints\flex_constants.json')) { Warn 'checkpoints\flex_constants.json is missing, the AI will use default formation constants.' }
 
 Say 'installing compiler and SDL2, then compiling the game'
 if ((Invoke-Msys 'bash install/build_msys.sh') -ne 0) { Fail 'compiling the game failed. Read the messages above.' }

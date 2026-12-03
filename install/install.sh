@@ -7,6 +7,14 @@ VENV=".venv"
 TORCH_INDEX="https://download.pytorch.org/whl/cpu"
 PYTHON_CANDIDATES="python3.12 python3.13 python3.11 python3.10 python3.14 python3"
 PKG_CONFIG_MODULES="sdl2 SDL2_ttf SDL2_image SDL2_mixer"
+ASSUME_YES=false
+
+for argument in "$@"; do
+    case "$argument" in
+        -y|--yes) ASSUME_YES=true ;;
+        *) printf 'usage: %s [-y|--yes]\n' "$0" >&2; exit 2 ;;
+    esac
+done
 
 say() { printf '\n\033[1;33m==> %s\033[0m\n' "$*"; }
 fail() { printf '\n\033[1;31merror: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -83,13 +91,8 @@ install_system_packages() {
     esac
 }
 
-if have_build_tools && have_python_venv; then
-    say "build tools, SDL2 and python are already installed"
-else
-    install_system_packages
-    have_build_tools || fail "SDL2 libraries are still missing after installing packages. Check that pkg-config finds: $PKG_CONFIG_MODULES"
-    have_python_venv || fail "python with venv support is still missing after installing packages."
-fi
+[ -f checkpoints/latest.pt ] || fail "checkpoints/latest.pt is missing; the AI cannot play without it."
+[ -f checkpoints/flex_constants.json ] || say "warning: checkpoints/flex_constants.json is missing, the AI will use default formation constants"
 
 venv_ready() {
     [ -x "$VENV/bin/python" ] && "$VENV/bin/python" -c "import torch, numpy" >/dev/null 2>&1
@@ -101,6 +104,40 @@ install_into_venv() {
     { "$VENV/bin/python" -c "import torch" >/dev/null 2>&1 ||
       "$VENV/bin/python" -m pip install torch --index-url "$TORCH_INDEX"; }
 }
+
+confirm_plan() {
+    local plan=()
+    if ! have_build_tools || ! have_python_venv; then
+        plan+=("  - system packages: gcc, make, pkg-config, SDL2, SDL2_ttf, SDL2_image, SDL2_mixer, python3 with venv (needs your password)")
+    fi
+    if ! venv_ready; then
+        plan+=("  - numpy and PyTorch (CPU) into the $VENV folder of this project, about 200 MB")
+    fi
+    plan+=("  - then compile ./game in this folder")
+    printf '\n\033[1;33mThis will install:\033[0m\n'
+    printf '%s\n' "${plan[@]}"
+    if [ "$ASSUME_YES" = true ]; then return; fi
+    if [ ! -t 0 ]; then
+        fail "no terminal to ask for confirmation. Run ./install/install.sh --yes to install without asking."
+    fi
+    printf '\nThe package manager may print its own "Proceed? [Y/n]" line. It is answered automatically with the choice you make here.\n'
+    local answer
+    read -r -p $'\nContinue? [Y/n] ' answer
+    case "${answer,,}" in
+        ""|y|yes|s|sim) ;;
+        *) printf '\nCancelled. Nothing was installed.\n'; exit 0 ;;
+    esac
+}
+
+confirm_plan
+
+if have_build_tools && have_python_venv; then
+    say "build tools, SDL2 and python are already installed"
+else
+    install_system_packages
+    have_build_tools || fail "SDL2 libraries are still missing after installing packages. Check that pkg-config finds: $PKG_CONFIG_MODULES"
+    have_python_venv || fail "python with venv support is still missing after installing packages."
+fi
 
 if venv_ready; then
     say "python environment in $VENV already has torch and numpy, leaving it untouched"
@@ -130,8 +167,6 @@ fi
 
 venv_ready || fail "the python environment in $VENV cannot import torch and numpy."
 
-[ -f checkpoints/latest.pt ] || fail "checkpoints/latest.pt is missing; the AI cannot play without it."
-[ -f checkpoints/flex_constants.json ] || say "warning: checkpoints/flex_constants.json is missing, the AI will use default formation constants"
 
 say "compiling the game"
 make release -j"$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
