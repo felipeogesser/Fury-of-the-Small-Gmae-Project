@@ -61,9 +61,9 @@ static void variables_init(void);
 //static void enemy_board_init(void);
 static void set_reserve_slot_generals_index(General *general);
 static void set_minimal_general_sprite_and_animation_data(General *general, unsigned int general_count);
-static void handle_mouse_left_button(void);
-static signed int check_if_dragging_general_out_of_grid(void);
-static void check_if_dragging_general_out_of_reserves(void);
+static void handle_mouse_left_button(float dt);
+static signed int check_if_dragging_general_out_of_grid(signed int x, signed int y);
+static void check_if_dragging_general_out_of_reserves(signed int x, signed int y);
 static void on_mouse_left_click(void);
 static void on_left_mouse_release(void);
 static void clear_payload(DragPayload *payload);
@@ -112,11 +112,18 @@ static _Bool is_exit_locked = false;
 static UiButton back_button = {0};
 static UiButton start_button = {0};
 
-static unsigned int mouse_left_button_holding_down_counter = 0;
+static float press_held_seconds = 0.0f;
+static _Bool pickup_attempted = false;
+static signed int press_x = 0;
+static signed int press_y = 0;
+static signed int press_reserves_scroll = 0;
 
 static signed int mouse_x = 0;
 static signed int mouse_y = 0;
 static float mouse_dragging_origin_x = 0.0f;
+
+#define HOLD_TO_DRAG_SECONDS 0.17f
+#define DRAG_START_DISTANCE 8
 
 #define COUNT_SHAKE_DURATION 0.55f
 #define COUNT_SHAKE_AMPLITUDE 12.0f
@@ -249,7 +256,12 @@ void battleplan_input(SDL_Event *e) {
 
     if (battleplan_inspect_input(e)) return;
 
-    if (e->button.x != 0 && e->button.y != 0) {
+    if (e->type == SDL_MOUSEMOTION) {
+
+        mouse_x = e->motion.x;
+        mouse_y = e->motion.y;
+
+    } else if (e->type == SDL_MOUSEBUTTONDOWN || e->type == SDL_MOUSEBUTTONUP) {
 
         mouse_x = e->button.x;
         mouse_y = e->button.y;
@@ -320,7 +332,7 @@ void battleplan_update(float dt) {
     if (count_shake_time > 0.0f) count_shake_time = fmaxf(count_shake_time - dt, 0.0f);
     if (count_notice_time > 0.0f) count_notice_time = fmaxf(count_notice_time - dt, 0.0f);
 
-    handle_mouse_left_button();
+    handle_mouse_left_button(dt);
     reserves_scroll = reserves_clamped_scroll(reserves_scroll);
 
     //(void)animation_tick();
@@ -434,7 +446,11 @@ static void booleans_init(void) {
 
 static void variables_init(void) {
 
-    mouse_left_button_holding_down_counter = 0;
+    press_held_seconds = 0.0f;
+    pickup_attempted = false;
+    press_x = 0;
+    press_y = 0;
+    press_reserves_scroll = 0;
     mouse_x = 0;
     mouse_y = 0;
     mouse_dragging_origin_x = 0.0f;
@@ -544,8 +560,13 @@ static void start_battle(void) {
 }*/
 
 static void on_mouse_left_click(void) {
-    
+
     left_mouse_pressed = true;
+    press_x = mouse_x;
+    press_y = mouse_y;
+    press_reserves_scroll = reserves_scroll;
+    press_held_seconds = 0.0f;
+    pickup_attempted = false;
 
 }
 
@@ -556,7 +577,8 @@ static void on_left_mouse_release(void) {
     is_panning_reserves = false;
     try_once = true;
     mouse_dragging_origin_x = 0;
-    mouse_left_button_holding_down_counter = 0;
+    press_held_seconds = 0.0f;
+    pickup_attempted = false;
 
     if (dragging_general) {
 
@@ -578,42 +600,49 @@ static void on_left_mouse_release(void) {
 
 }
 
-static void handle_mouse_left_button(void) {
-
-    // on click
+static void handle_mouse_left_button(float dt) {
 
     if (left_mouse_pressed) {
 
         if (try_once) {
-            
-            mouse_dragging_origin_x = (float)(mouse_x + reserves_scroll);
-            is_panning_reserves = is_point_inside(mouse_x, mouse_y, reserves_view) && reserves_max_scroll() > 0;
+
+            mouse_dragging_origin_x = (float)(press_x + press_reserves_scroll);
+            is_panning_reserves = is_point_inside(press_x, press_y, reserves_view) && reserves_max_scroll() > 0;
+            try_once = false;
 
         }
 
-        // panning through generals
-        if (is_panning_reserves && !dragging_general) {
+        const signed int dx = mouse_x - press_x;
+        const signed int dy = mouse_y - press_y;
+        const _Bool moved = dx * dx + dy * dy >= DRAG_START_DISTANCE * DRAG_START_DISTANCE;
+        const _Bool moved_vertically = moved && abs(dy) > abs(dx);
+
+        if (is_panning_reserves && !dragging_general && !moved_vertically) {
 
             reserves_scroll = reserves_clamped_scroll((signed int)mouse_dragging_origin_x - mouse_x);
 
         }
 
-        mouse_left_button_holding_down_counter++;
-        if (mouse_left_button_holding_down_counter == 10) {
+        press_held_seconds += dt;
+        const _Bool held_long_enough = press_held_seconds >= HOLD_TO_DRAG_SECONDS;
+        const _Bool dragged_away = moved && (!is_panning_reserves || moved_vertically);
 
+        if (!pickup_attempted && (held_long_enough || dragged_away)) {
+
+            pickup_attempted = true;
             holding_mouse = true;
-            try_once = true;
 
-        }
-
-        if (holding_mouse && try_once) {
-
-            signed int return_value = 0;
-            return_value = check_if_dragging_general_out_of_grid();
-            if (return_value == -1) {
-                check_if_dragging_general_out_of_reserves();
+            signed int pick_x = mouse_x;
+            signed int pick_y = mouse_y;
+            if (dragged_away) {
+                pick_x = press_x;
+                pick_y = press_y;
+                if (is_panning_reserves) reserves_scroll = press_reserves_scroll;
             }
-            try_once = false;
+
+            if (check_if_dragging_general_out_of_grid(pick_x, pick_y) == -1) {
+                check_if_dragging_general_out_of_reserves(pick_x, pick_y);
+            }
 
         }
 
@@ -704,10 +733,10 @@ static void handle_mouse_left_button(void) {
 
 }
 
-static signed int check_if_dragging_general_out_of_grid(void) {
+static signed int check_if_dragging_general_out_of_grid(signed int x, signed int y) {
 
-    signed int column = floor((mouse_x - window_edge_padding_x) / grid_cell_width_x);
-    signed int row = floor((mouse_y - window_edge_padding_y) / grid_cell_width_y);
+    signed int column = floor((x - window_edge_padding_x) / grid_cell_width_x);
+    signed int row = floor((y - window_edge_padding_y) / grid_cell_width_y);
 
     if (0 <= column && column < GRID_DIMENSION_X && 0 <= row && row < GRID_DIMENSION_Y) {
 
@@ -721,10 +750,6 @@ static signed int check_if_dragging_general_out_of_grid(void) {
             drag_payload.origin = GRID;
             return GRID;
 
-        } else {
-
-            try_once = false;
-
         }
 
     }
@@ -734,9 +759,9 @@ static signed int check_if_dragging_general_out_of_grid(void) {
 }
 
 
-static void check_if_dragging_general_out_of_reserves(void) {
+static void check_if_dragging_general_out_of_reserves(signed int x, signed int y) {
 
-    General *general = reserves_general_at(mouse_x, mouse_y);
+    General *general = reserves_general_at(x, y);
     if (general == NULL) return;
 
     dragging_general = true;
