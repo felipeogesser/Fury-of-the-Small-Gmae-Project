@@ -62,7 +62,7 @@ static const TutorialStep battle_intro[] = {
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_FIELD_DETAIL, TUTORIAL_BOX_TOP,
         "Este painel mostra tudo sobre aquele batalhão, e os soldados dele ficam circulados no campo. Pressione Esc ou clique no cartão de novo para fechar.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_NONE, TUTORIAL_BOX_TOP,
-        "Mova a câmera com as setas, segure Shift para mover mais rápido e use a roda do mouse para o zoom. Segure A para circular cada soldado com a cor do seu exército.", {{0}}},
+        "Mova a câmera com WASD ou as setas, segure Shift para mover mais rápido e use a roda do mouse para o zoom. Segure Q para circular cada soldado com a cor do seu exército.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_FIELD_CONTROLS, TUTORIAL_BOX_TOP,
         "Espaço pausa e retoma a batalha. Pressione 1, 2 ou 3 para assistir na velocidade normal, dupla ou quádrupla.", {{0}}},
     {TUTORIAL_WAIT_HELP_OPENED, TUTORIAL_TARGET_NONE, TUTORIAL_BOX_TOP,

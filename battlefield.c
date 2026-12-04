@@ -188,38 +188,7 @@ void battlefield_input(SDL_Event *e) {
         return;
     }
 
-    Player *player = engine.player;
-        
-    if (e->type == SDL_KEYUP) {
-        switch (e->key.keysym.sym) {
-            case SDLK_UP    : player->dir_up    = 0;
-                break;
-            case SDLK_DOWN  : player->dir_down  = 0;
-                break;
-            case SDLK_LEFT  : player->dir_left  = 0;
-                break;
-            case SDLK_RIGHT : player->dir_right = 0;
-                break;
-        }
-    }
-    
-    if (e->type == SDL_KEYDOWN){
-        switch (e->key.keysym.sym) {
-            case SDLK_UP    : player->dir_up    = -player->speed;
-                break;
-            case SDLK_DOWN  : player->dir_down  =  player->speed;
-                break;
-            case SDLK_LEFT  : player->dir_left  = -player->speed;
-                break;
-            case SDLK_RIGHT : player->dir_right =  player->speed;
-                break;
-        }
-    }
-
     camera_input(e);
-
-    if (e->type == SDL_KEYDOWN && e->key.keysym.sym == SDLK_a) show_army_markers = true;
-    if (e->type == SDL_KEYUP && e->key.keysym.sym == SDLK_a) show_army_markers = false;
 
 }
 
@@ -284,6 +253,7 @@ void battlefield_update(float frame_dt) {
 
 void battlefield_update_view(void) {
 
+    show_army_markers = SDL_GetKeyboardState(NULL)[SDL_SCANCODE_Q] != 0;
     calculate_player_movement(engine.game);
     player_map_edge_collision(engine.game, engine.map, engine.player);
     update_player(engine.game);
