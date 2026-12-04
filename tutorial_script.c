@@ -64,7 +64,7 @@ static const TutorialStep battle_intro[] = {
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_FIELD_DETAIL, TUTORIAL_BOX_TOP,
         "This panel shows everything about that battalion, and its men are circled on the field. Press Esc or click the card again to close it.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_NONE, TUTORIAL_BOX_TOP,
-        "Move the camera with the arrow keys, hold Shift to move faster, and zoom with the mouse wheel. Hold A to circle every soldier in his army's color.", {{0}}},
+        "Move the camera with WASD or the arrow keys, hold Shift to move faster, and zoom with the mouse wheel. Hold Q to circle every soldier in his army's color.", {{0}}},
     {TUTORIAL_WAIT_READ, TUTORIAL_TARGET_FIELD_CONTROLS, TUTORIAL_BOX_TOP,
         "Space pauses and resumes the battle. Press 1, 2 or 3 to watch at normal, double or quadruple speed.", {{0}}},
     {TUTORIAL_WAIT_HELP_OPENED, TUTORIAL_TARGET_NONE, TUTORIAL_BOX_TOP,

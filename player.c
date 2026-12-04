@@ -46,12 +46,16 @@ Player *get_player(unsigned int playerId) {
 
 void calculate_player_movement(GameState *game) {
     
-    // orthogonal movement
+    const Uint8 *keys = SDL_GetKeyboardState(NULL);
+    player.dir_up    = (keys[SDL_SCANCODE_UP]    || keys[SDL_SCANCODE_W]) ? -player.speed : 0.0f;
+    player.dir_down  = (keys[SDL_SCANCODE_DOWN]  || keys[SDL_SCANCODE_S]) ?  player.speed : 0.0f;
+    player.dir_left  = (keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A]) ? -player.speed : 0.0f;
+    player.dir_right = (keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D]) ?  player.speed : 0.0f;
+
     player.vx = player.dir_left  + player.dir_right;
     player.vy = player.dir_up    + player.dir_down;
     player.va = player.vx + player.vy;
     player.vb = player.vx * player.vy;
-    const Uint8 *keys = SDL_GetKeyboardState(NULL);
     
     // can player sprint?
     if (keys[SDL_SCANCODE_LSHIFT]) {
