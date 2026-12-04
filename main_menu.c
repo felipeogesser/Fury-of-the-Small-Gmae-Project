@@ -1,185 +1,116 @@
 #include "main_menu.h"
 #include "main_menu_internal.h"
+#include "credits_panel.h"
 #include "engine_internal.h"
+#include "language_prompt.h"
+#include "localization.h"
+#include "run.h"
+#include "save.h"
 #include "scene_handler.h"
 #include "scenes.h"
+#include "tutorial.h"
+#include "ui.h"
 #include "window_settings.h"
-#include <SDL2/SDL_ttf.h>
-#include <stddef.h>
-#include <string.h>
+#include <stdbool.h>
+
+#define MAIN_MENU_TITLE "Fury of the Small"
+#define MAIN_MENU_BUTTON_WIDTH 380
+#define MAIN_MENU_BUTTON_HEIGHT 66
+#define MAIN_MENU_BUTTON_GAP 20
+#define MAIN_MENU_BUTTONS_TOP 400
 
 static MainMenu main_menu = {0};
 
-static TTF_Font *main_menu_font = NULL;
-
-static SDL_Color main_menu_white = {255, 255, 255, 255};
-
-static SDL_Surface *main_menu_surface = NULL; 
-
-static SDL_Texture *message = NULL;
-
 void main_menu_init(void) {
-
-    SDL_Renderer *renderer = engine.renderer;
 
     engine.main_menu = &main_menu;
 
-    if (TTF_Init() == -1) {
-        SDL_Log("TTF_Init failed: %s", TTF_GetError());
-    }
-    
-    main_menu.background_R_color = 200;
-    main_menu.background_G_color = 54;
-    main_menu.background_B_color = 142;
-    main_menu.background_Alpha = 255;
+    static const enum Text labels[MAIN_MENU_BUTTON_COUNT] = {
+        [MAIN_MENU_NEW_RUN] = TEXT_NEW_RUN,
+        [MAIN_MENU_CONTINUE] = TEXT_CONTINUE,
+        [MAIN_MENU_LOAD] = TEXT_LOAD_GAME,
+        [MAIN_MENU_SETTINGS] = TEXT_SETTINGS,
+        [MAIN_MENU_CREDITS] = TEXT_CREDITS,
+        [MAIN_MENU_QUIT] = TEXT_QUIT
+    };
 
-    main_menu.button_battlefield_position_x = 400;
-    main_menu.button_battlefield_position_y = 400;
-    main_menu.button_battlefield_width_x = 100;
-    main_menu.button_battlefield_width_y = 40;
-    main_menu.button_battlefield_R_color = 255;
-    main_menu.button_battlefield_G_color = 255;
-    main_menu.button_battlefield_B_color = 255;
-    main_menu.button_battlefield_Alpha = 255;
-    main_menu.button_battlefield_text = "battlefield";
+    const int center_x = (int)WINDOW_SIZE_X / 2;
+    for (unsigned int i = 0; i < MAIN_MENU_BUTTON_COUNT; i++) {
 
-    main_menu.button_battleplan_position_x = 800;
-    main_menu.button_battleplan_position_y = 800;
-    main_menu.button_battleplan_width_x = 100;
-    main_menu.button_battleplan_width_y = 40;
-    main_menu.button_battleplan_R_color = 255;
-    main_menu.button_battleplan_G_color = 255;
-    main_menu.button_battleplan_B_color = 255;
-    main_menu.button_battleplan_Alpha = 255;
-    main_menu.button_battlefield_text = "battleplan";
+        const int y = MAIN_MENU_BUTTONS_TOP + (int)i * (MAIN_MENU_BUTTON_HEIGHT + MAIN_MENU_BUTTON_GAP);
+        main_menu.buttons[i] = ui_button(center_x, y, MAIN_MENU_BUTTON_WIDTH, MAIN_MENU_BUTTON_HEIGHT, localized(labels[i]), true);
 
-    main_menu_font = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 24);
-    if (!main_menu_font) {
-        SDL_Log("TTF_OpenFont failed: %s", TTF_GetError());
-        return;
     }
 
-    main_menu_surface = TTF_RenderText_Solid(main_menu_font, "play button", main_menu_white);
-    if (!main_menu_surface) {
-        SDL_Log("TTF_RenderText_Solid failed: %s", TTF_GetError());
-        return;
-    }
-
-    message = SDL_CreateTextureFromSurface(renderer, main_menu_surface);
-    SDL_FreeSurface(main_menu_surface);
-    main_menu_surface = NULL;
-    TTF_CloseFont(main_menu_font);
-    main_menu_font = NULL;
-
-    if (!message) {
-        SDL_Log("SDL_CreateTextureFromSurface failed: %s", SDL_GetError());
-        return;
-    }
+    const _Bool has_saves = save_has_any();
+    main_menu.buttons[MAIN_MENU_CONTINUE].is_enabled = has_saves;
+    main_menu.buttons[MAIN_MENU_LOAD].is_enabled = has_saves;
+    credits_panel_reset();
+    language_prompt_reset();
 
 }
 
 void main_menu_input(SDL_Event *e) {
 
-    if (e->type == SDL_MOUSEBUTTONDOWN &&
-        e->button.button == SDL_BUTTON_LEFT) {
+    if (language_prompt_is_open()) {
+        language_prompt_input(e);
+        if (!language_prompt_is_open()) main_menu_init();
+        return;
+    }
 
-        int mouse_x = e->button.x;
-        int mouse_y = e->button.y;
+    if (credits_panel_input(e)) return;
 
-        _Bool button_battlefield_clicked =
-            mouse_x >= main_menu.button_battlefield_position_x &&
-            mouse_x <  main_menu.button_battlefield_position_x +
-            main_menu.button_battlefield_width_x &&
-            mouse_y >= main_menu.button_battlefield_position_y &&
-            mouse_y <  main_menu.button_battlefield_position_y +
-            main_menu.button_battlefield_width_y;
+    if (ui_button_event(&main_menu.buttons[MAIN_MENU_NEW_RUN], e)) {
+        tutorial_prepare_new_run();
+        run_new();
+        scene_switch(STAGE_MAP);
+        return;
+    }
 
-        _Bool button_battleplan_clicked =
-            mouse_x >= main_menu.button_battleplan_position_x &&
-            mouse_x <  main_menu.button_battleplan_position_x +
-            main_menu.button_battleplan_width_x &&
-            mouse_y >= main_menu.button_battleplan_position_y &&
-            mouse_y <  main_menu.button_battleplan_position_y +
-            main_menu.button_battleplan_width_y;
+    if (ui_button_event(&main_menu.buttons[MAIN_MENU_CONTINUE], e)) {
+        const enum Scene scene = save_open_latest();
+        if (scene != SCENE_NONE) scene_switch(scene);
+        return;
+    }
 
-        if (button_battlefield_clicked) {
-            
-            scene_switch(BATTLEFIELD);
-            return;
+    if (ui_button_event(&main_menu.buttons[MAIN_MENU_LOAD], e)) {
+        scene_switch(LOAD_MENU);
+        return;
+    }
 
-        }
+    if (ui_button_event(&main_menu.buttons[MAIN_MENU_SETTINGS], e)) {
+        scene_switch(SETTINGS);
+        return;
+    }
 
-        if (button_battleplan_clicked) {
+    if (ui_button_event(&main_menu.buttons[MAIN_MENU_CREDITS], e)) {
+        credits_panel_open();
+        return;
+    }
 
-            scene_switch(BATTLEPLAN);
-            return;
-            
-        }
-
+    if (ui_button_event(&main_menu.buttons[MAIN_MENU_QUIT], e)) {
+        engine.window_running = false;
+        return;
     }
 
 }
 
 void main_menu_render(void) {
-    
-    if (message == NULL) return;
 
-    SDL_Renderer *renderer = engine.renderer;
+    ui_backdrop();
 
-    SDL_Rect background = {0, 0, WINDOW_SIZE_X, WINDOW_SIZE_Y};
-    SDL_SetRenderDrawColor(
-        renderer,
-        main_menu.background_R_color,
-        main_menu.background_G_color,
-        main_menu.background_B_color,
-        main_menu.background_Alpha
-    );
-    SDL_RenderFillRect(renderer, &background);
+    const int center_x = (int)WINDOW_SIZE_X / 2;
+    ui_text(UI_FONT_TITLE, MAIN_MENU_TITLE, center_x + 4, 184, (SDL_Color){0, 0, 0, 140}, UI_ALIGN_CENTER);
+    ui_text(UI_FONT_TITLE, MAIN_MENU_TITLE, center_x, 180, ui_color_accent, UI_ALIGN_CENTER);
 
-    SDL_Rect button_battlefield = {
-        main_menu.button_battlefield_position_x,
-        main_menu.button_battlefield_position_y,
-        main_menu.button_battlefield_width_x,
-        main_menu.button_battlefield_width_y 
-    };
-    SDL_SetRenderDrawColor(
-        renderer,
-        main_menu.button_battlefield_R_color,
-        main_menu.button_battlefield_G_color,
-        main_menu.button_battlefield_B_color,
-        main_menu.button_battlefield_Alpha
-    );
-    SDL_RenderFillRect(renderer, &button_battlefield);
+    for (unsigned int i = 0; i < MAIN_MENU_BUTTON_COUNT; i++) ui_button_render(&main_menu.buttons[i]);
 
-    SDL_RenderCopy(renderer, message, NULL, &button_battlefield);
-
-        SDL_Rect button_battleplan = {
-        main_menu.button_battleplan_position_x,
-        main_menu.button_battleplan_position_y,
-        main_menu.button_battleplan_width_x,
-        main_menu.button_battleplan_width_y 
-    };
-    SDL_SetRenderDrawColor(
-        renderer,
-        main_menu.button_battleplan_R_color,
-        main_menu.button_battleplan_G_color,
-        main_menu.button_battleplan_B_color,
-        main_menu.button_battleplan_Alpha
-    );
-    SDL_RenderFillRect(renderer, &button_battleplan);
-
-    SDL_RenderCopy(renderer, message, NULL, &button_battleplan);
+    ui_text(UI_FONT_SMALL, localized(TEXT_ESC_TO_QUIT), center_x, (int)WINDOW_SIZE_Y - 48, ui_color_muted, UI_ALIGN_CENTER);
+    credits_panel_render();
+    language_prompt_render();
 
 }
 
-
 void main_menu_destroy(void) {
-
-    if (message) {
-        SDL_DestroyTexture(message);
-        message = NULL;
-    }
-
-    TTF_Quit();
 
 }

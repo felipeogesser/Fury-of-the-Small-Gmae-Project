@@ -9,13 +9,14 @@
 #define MIN_ZOOM 0.25f
 #define MAX_ZOOM 10.0f
 #define ZOOM_SPEED 0.1f 
+#define START_ZOOM 0.5f
 
 Camera camera = {0};
 
 void camera_init(void) {
 
     engine.camera = &camera;
-    camera.zoom = 1.0f;
+    camera.zoom = START_ZOOM;
 
 }
 

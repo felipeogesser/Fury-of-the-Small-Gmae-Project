@@ -3,8 +3,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
-#include <libgen.h>
+#include <SDL2/SDL.h>
 
 // private prototypes
 static char *find_file_path(const char *restrict file_name);
@@ -142,31 +141,18 @@ static char *find_file_path(const char *restrict file_name) {
 
     }
 
-    char exe_path[PATH_CAPACITY];
-    errno = 0;
-    ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);
-    if (len == -1) {
-        
-        if (errno != 0) {
-            perror("readlink failed");
-        }
+    char *dir = SDL_GetBasePath();
+    if (!dir) {
+
         free(file_path_buf);
-        fprintf(stderr, "readlink failed, len == -1\n");
+        fprintf(stderr, "SDL_GetBasePath failed: %s\n", SDL_GetError());
         return NULL;
 
     }
-    if (len >= PATH_CAPACITY - 1) {
-
-        free(file_path_buf);
-        fprintf(stderr, "readlink succeded, but len >= PATH_CAPACITY - 1, possible truncation\n");
-        return NULL;
-
-    }
-    exe_path[len] = '\0';
-    char *dir = dirname(exe_path);
 
     errno = 0;
-    signed int written = snprintf(file_path_buf, PATH_CAPACITY, "%s/%s", dir, file_name);
+    signed int written = snprintf(file_path_buf, PATH_CAPACITY, "%s%s", dir, file_name);
+    SDL_free(dir);
     if (written < 0) {
         
         if (errno != 0) {

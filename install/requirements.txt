@@ -1,0 +1,77 @@
+Fury of the Small - requirements for building from source
+==========================================================
+
+If you only want to play, download the prebuilt game instead:
+  Windows: FuryOfTheSmall-Setup.exe   (double-click it)
+  Linux:   FuryOfTheSmall-x86_64.AppImage   (chmod +x it, then run it)
+
+The install scripts in this folder install everything listed below that is
+missing. You only need to provide what is marked "you provide".
+
+
+Hardware
+--------
+- 64-bit CPU (x86_64)
+- 4 GB RAM
+- 2 GB free disk space (most of it is PyTorch)
+- Graphics with OpenGL or Direct3D support
+
+
+Linux                                     run: ./install/install.sh
+-----
+You provide:
+- A desktop session (X11 or Wayland)
+- An internet connection
+- sudo or doas rights, only if packages below are missing
+- A distribution that uses apt, dnf, pacman or zypper
+  (Debian, Ubuntu, Mint, Fedora, Arch, Manjaro, openSUSE ...)
+
+Installed by the script:
+- gcc and make
+- pkg-config
+- SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (development packages)
+- Python 3.10 to 3.14 with venv
+- Python packages in .venv: numpy >= 1.24, torch >= 2.1 (CPU build)
+
+
+Windows 10 (version 1803 or newer) or 11, 64-bit   double-click: install\install.bat
+-------------------------------------------------
+You provide:
+- Smart App Control turned OFF. It blocks the compiler and any program you
+  compile yourself, so building from source is impossible while it is on.
+  Start > Windows Security > App & browser control > Smart App Control settings
+  (Players who just want to play should use FuryOfTheSmall-Setup.exe instead.)
+- An internet connection
+- About 4 GB free disk space while installing, 2 GB afterwards
+- The project in a short folder without OneDrive, for example C:\Games\cgame
+  (folder paths longer than 85 characters need Windows long path support,
+  which the installer turns on after asking for administrator permission)
+
+Downloaded by the script into the deps folder of the project, nothing else:
+- Python 3.12, portable build (python-build-standalone)
+- GCC 16.2 compiler with make, portable build (WinLibs, UCRT)
+- SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (official prebuilt libraries)
+- Python packages: numpy >= 1.24, torch (CPU build), msvc-runtime
+Every download is checked against a SHA-256 checksum before it is used.
+No Python, compiler, registry entry or PATH change is installed on the
+computer. A Python you already have is never used or touched.
+
+
+Uninstalling
+------------
+Windows: double-click install\uninstall.bat
+         Deletes the deps folder and the built game files. Nothing else was
+         installed, so nothing else needs removing.
+
+Linux:   ./install/uninstall.sh
+         install.sh writes down which system packages it installed
+         (install/install-record). uninstall.sh removes only those, and keeps
+         any of them that other software on the computer now depends on.
+         Packages that were already installed before are never removed.
+
+
+Files that must be in the project
+---------------------------------
+- checkpoints/latest.pt             trained AI network
+- checkpoints/flex_constants.json   tuned AI formation constants
+- assets/, tutorial.csv, tutorial.json, inventory.json

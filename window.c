@@ -2,6 +2,7 @@
 #include "engine_internal.h"
 #include "window_settings.h"
 #include <SDL2/SDL.h>
+#include <stdio.h>
 
 static void create_SDL_window(void) {
     
@@ -13,7 +14,7 @@ static void create_SDL_window(void) {
     }
 
     SDL_Window *win = SDL_CreateWindow(
-        "C Game",
+        "Fury of the Small",
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         WINDOW_SIZE_X, WINDOW_SIZE_Y,
         SDL_WINDOW_SHOWN
@@ -32,6 +33,8 @@ static void create_SDL_window(void) {
         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
     );
 
+    if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
+
     if (!ren) {
         SDL_Log("SDL_CreateRenderer error: %s", SDL_GetError());
         SDL_DestroyWindow(win);
@@ -41,6 +44,7 @@ static void create_SDL_window(void) {
     }
 
     SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
+    SDL_RenderSetLogicalSize(ren, (int)WINDOW_SIZE_X, (int)WINDOW_SIZE_Y);
 
     engine.window = win;
     engine.renderer = ren;

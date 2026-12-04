@@ -7,8 +7,10 @@ typedef struct Background Background;
 
 typedef struct Button Button;
 
-typedef struct DrawerSlot DrawerSlot;
+typedef struct ReserveSlot ReserveSlot;
 
 typedef struct EnemyBoard EnemyBoard;
+
+typedef struct Board Board;
 
 #endif

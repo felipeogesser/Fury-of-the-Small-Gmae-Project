@@ -1,39 +1,68 @@
 # Fury of the Small
 
-Fury of the Small é um jogo de estratégia e simulação em desenvolvimento, focado em batalhas automáticas entre exércitos compostos por centenas de pequenas entidades.
+Jogo de estratégia 2D em que você monta o plano e a batalha acontece sozinha. Feito em C com SDL2, com uma inteligência artificial em Python (PyTorch) que comanda os soldados durante o combate.
 
-O projeto combina elementos de gerenciamento de vila, progressão de campanha e auto battler, inspirado em jogos como Total War: Warhammer 3, Clash of Clans e Dota Auto Chess.
+Projeto acadêmico de Felipe Obertier Gesser.
 
-## Objetivo
+## O jogo
 
-Criar um jogo open source que permita estudar e experimentar:
+Antes de cada batalha você vê a formação do inimigo e posiciona seus generais numa grade. Cada general lidera um batalhão de 50 soldados. Quando a batalha começa, você não dá mais ordens: os dois exércitos são comandados pela mesma rede neural, então quem vence é o melhor posicionamento.
 
-- comportamento coletivo (swarm behavior)
-- inteligência artificial aplicada a grandes grupos
-- batalhas automáticas entre exércitos
-- otimização para suportar até 1000 entidades em tempo real
+- Campanha de 10 fases. O inimigo começa com 7 generais e chega a 16 na última fase.
+- Você tem 5 corações. Cada derrota custa um. Sem corações, a campanha acaba e o jogo salvo é apagado.
+- Você começa com 9 generais. A cada vitória, escolhe mais um entre três opções.
+- Cinco tipos de tropa: espadachins, guardas, templários, cavalaria e arqueiros. Cada um tem pontos fortes e fracos contra os outros (o glossário do jogo explica).
+- Os batalhões têm moral, cansaço, armadura, investida e sofrem mais quando atacados pelo flanco ou pelas costas.
+- Tutorial com uma batalha de treino, vários jogos salvos e textos em português e inglês.
 
-## Funcionalidades Planejadas
+## Como rodar
 
-- gerenciamento de vila
-- campanha com 30 fases
-- generais e pelotões
-- batalhas automáticas
-- sistema de recompensa e progressão
-- suporte a Linux e Windows
-- mínimo de 60 FPS
+O passo a passo para Windows e Linux, baixando do itch.io ou compilando o código, está em [docs/como-rodar.md](docs/como-rodar.md).
 
-## Tecnologias
+Resumo:
 
-- Linguagem C
-- SDL2
-- Git e GitHub
+| | Pronto para jogar (itch.io) | A partir do código |
+|---|---|---|
+| Windows | `FuryOfTheSmall-Setup.exe` | `install\install.bat` |
+| Linux | `FuryOfTheSmall-x86_64.AppImage` | `./install/install.sh` |
 
-## Status
+## Dependências
 
-Projeto em fase inicial de prototipagem.
+O jogo pronto do itch.io já vem com tudo.
 
-## Documentação
+Para compilar no Linux:
 
-- RFC do projeto
-- GDD (Game Design Document)
+- gcc, make, pkg-config
+- SDL2, SDL2_ttf, SDL2_image e SDL2_mixer (pacotes de desenvolvimento)
+- Python 3.10 a 3.14 com numpy e torch (versão CPU)
+
+O `install/install.sh` instala o que faltar. A lista completa está em [install/requisitos.txt](install/requisitos.txt).
+
+No Windows, o `install\install.bat` baixa uma cópia portátil de Python, compilador (GCC) e SDL2 para a pasta `deps` do projeto. Nada é instalado fora dessa pasta. O Controle Inteligente de Aplicativos do Windows precisa estar desligado para compilar.
+
+## Organização do código
+
+| Pasta | Conteúdo |
+|---|---|
+| raiz | código C do jogo e `Makefile` |
+| `python/` | IA que comanda os exércitos e o código de treinamento |
+| `checkpoints/` | rede neural treinada usada pelo jogo |
+| `assets/` | sprites, sons e fontes |
+| `docs/` | GDD e o passo a passo para rodar o jogo |
+| `install/` | scripts para compilar e instalar a partir do código |
+| `packaging/` | scripts que geram o instalador do Windows e o AppImage do Linux |
+| `windows/` | ícone e manifesto do executável do Windows |
+
+## Créditos
+
+- Sprites: Tiny RPG Character Asset Pack, de Zerie (zerie.itch.io)
+- Música do menu e da batalha: feitas para o jogo
+- Efeitos sonoros: Pixabay (lolo_s, existentialtaco, Dragon Studio, freesound_community)
+- Fontes: DejaVu
+- Bibliotecas: SDL2, SDL2_ttf, SDL2_image, SDL2_mixer, FreeType, HarfBuzz, Python, PyTorch, NumPy
+
+Partes deste software são copyright (C) The FreeType Project (www.freetype.org). Todos os direitos reservados.
+
+## Licença
+
+O código, a rede treinada e a documentação estão sob a licença 0BSD (veja [LICENSE](LICENSE)): qualquer pessoa pode usar, copiar, modificar e distribuir, para qualquer fim, sem precisar pedir ou dar crédito. Os sprites, efeitos sonoros e fontes continuam com as licenças dos seus autores.

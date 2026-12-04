@@ -6,6 +6,7 @@
 #include "quadrant.h"
 #include "quadrant_internal.h"
 #include <stddef.h>
+#include <stdio.h>
 
 size_t grids_total_memory_size;
 

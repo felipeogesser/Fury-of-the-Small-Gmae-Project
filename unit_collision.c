@@ -8,6 +8,8 @@
 #include "quadrant_internal.h"
 #include "unit_internal.h"
 #include <SDL2/SDL.h>
+#include <math.h>
+#include <stdio.h>
 
 #define QUAD1 ((unsigned char)(1u << 0))
 #define QUAD2 ((unsigned char)(1u << 1))

@@ -1,0 +1,74 @@
+Fury of the Small - requisitos para compilar a partir do código
+================================================================
+
+Para só jogar, baixe a versão pronta no itch.io:
+  Windows: FuryOfTheSmall-Setup.exe
+  Linux:   FuryOfTheSmall-x86_64.AppImage
+
+Os scripts desta pasta instalam o que estiver faltando. Você só precisa
+providenciar o que está em "Você precisa".
+
+
+Computador
+----------
+- Processador 64 bits (x86_64)
+- 4 GB de RAM
+- 2 GB livres em disco (a maior parte é o PyTorch)
+- Placa de vídeo com OpenGL ou Direct3D
+
+
+Linux                                     rodar: ./install/install.sh
+-----
+Você precisa:
+- Ambiente gráfico (X11 ou Wayland)
+- Internet
+- sudo ou doas, só se faltar algum pacote
+- Distribuição com apt, dnf, pacman ou zypper
+  (Debian, Ubuntu, Mint, Fedora, Arch, Manjaro, openSUSE...)
+
+O script instala:
+- gcc e make
+- pkg-config
+- SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (pacotes de desenvolvimento)
+- Python 3.10 a 3.14 com venv
+- Pacotes Python em .venv: numpy >= 1.24, torch >= 2.1 (versão CPU)
+
+
+Windows 10 (versão 1803 ou mais nova) ou 11, 64 bits   dois cliques: install\install.bat
+----------------------------------------------------
+Você precisa:
+- Controle Inteligente de Aplicativos DESLIGADO. Ele bloqueia o compilador e
+  qualquer programa compilado por você.
+  Segurança do Windows > Controle de aplicativos e do navegador >
+  Configurações do Controle Inteligente de Aplicativos
+- Internet
+- Uns 4 GB livres durante a instalação, 2 GB depois
+- O projeto numa pasta curta e fora do OneDrive, por exemplo C:\Jogos\cgame
+  (caminhos com mais de 85 caracteres precisam do suporte a caminhos longos
+  do Windows, que o instalador liga depois de pedir permissão de administrador)
+
+O script baixa para a pasta deps do projeto, e mais nada:
+- Python 3.12 portátil (python-build-standalone)
+- Compilador GCC 16.2 com make, portátil (WinLibs, UCRT)
+- SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (bibliotecas oficiais prontas)
+- Pacotes Python: numpy >= 1.24, torch (versão CPU), msvc-runtime
+Cada download é conferido com um checksum SHA-256 antes de ser usado.
+
+
+Desinstalar
+-----------
+Windows: dois cliques em install\uninstall.bat
+         Apaga a pasta deps e os arquivos do jogo compilado.
+
+Linux:   ./install/uninstall.sh
+         O install.sh anota quais pacotes do sistema ele instalou
+         (install/install-record). O uninstall.sh remove só esses, e mantém os
+         que outros programas do computador passaram a usar.
+         Pacotes que já estavam instalados antes nunca são removidos.
+
+
+Arquivos que precisam estar no projeto
+--------------------------------------
+- checkpoints/latest.pt             rede neural treinada
+- checkpoints/flex_constants.json   constantes de formação da IA
+- assets/, tutorial.csv, tutorial.json, inventory.json
