@@ -228,5 +228,5 @@ if (Test-Path -LiteralPath $Downloads) { [void](Remove-Tree $Downloads) }
 Say 'compiling the game'
 Invoke-Build
 
-Say 'done. Start the game by double-clicking game.exe in this folder. To remove it and everything this installed, double-click install\uninstall.bat.'
+Say "done. Start the game by double-clicking $Root\game.exe`n    To remove it, double-click $Root\install\uninstall.bat"
 Exit-Script 0
