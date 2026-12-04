@@ -197,17 +197,14 @@ if ($needsWork -and $null -ne $freeGB -and $freeGB -lt $RequiredFreeGB) {
     Fail "only $freeGB GB free on this drive. The installer needs about $RequiredFreeGB GB while it works (about 2 GB stay used afterwards)."
 }
 
-Write-Host "`nEverything goes into the deps folder inside this project:" -ForegroundColor Yellow
-Write-Host "  $Deps"
+Write-Host "`nEverything stays in $Deps" -ForegroundColor Yellow
 foreach ($component in $missing) {
     $mb = ($component.Archives | Measure-Object -Property MB -Sum).Sum
     Write-Host "  - $($component.Label), $mb MB download"
 }
 if ($needsPackages) { Write-Host '  - numpy and PyTorch (CPU) for the game AI, about 200 MB download' }
 Write-Host '  - then compile game.exe in this folder'
-Write-Host "`nNothing is installed on the rest of the computer: no Python, no compiler, no registry or PATH changes."
-Write-Host 'Any Python you already have is not used and not touched.'
-if ($needsLongPaths) { Write-Host "`nThe one exception: the folder path is long ($($Root.Length) characters), so Windows long path support must be turned on (asks for administrator permission). uninstall.bat turns it back off." -ForegroundColor Yellow }
+if ($needsLongPaths) { Write-Host "`nThe folder path is long ($($Root.Length) characters), so Windows long path support will be turned on (asks for administrator permission). uninstall.bat turns it back off." -ForegroundColor Yellow }
 
 if (-not (Confirm-Choice 'Continue?' $true)) {
     Write-Host "`nCancelled. Nothing was installed."
