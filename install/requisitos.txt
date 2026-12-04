@@ -53,8 +53,6 @@ O script baixa para a pasta deps do projeto, e mais nada:
 - SDL2, SDL2_ttf, SDL2_image, SDL2_mixer (bibliotecas oficiais prontas)
 - Pacotes Python: numpy >= 1.24, torch (versão CPU), msvc-runtime
 Cada download é conferido com um checksum SHA-256 antes de ser usado.
-Nenhum Python, compilador, registro ou PATH é alterado no computador.
-Um Python que você já tenha não é usado nem modificado.
 
 
 Desinstalar
