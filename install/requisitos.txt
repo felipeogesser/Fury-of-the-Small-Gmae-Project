@@ -71,4 +71,4 @@ Arquivos que precisam estar no projeto
 --------------------------------------
 - checkpoints/latest.pt             rede neural treinada
 - checkpoints/flex_constants.json   constantes de formação da IA
-- assets/, tutorial.csv, tutorial.json, inventory.json
+- assets/ e data/

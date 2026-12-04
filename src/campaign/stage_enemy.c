@@ -4,7 +4,7 @@
 #include "stage_army.h"
 #include "tutorial.h"
 
-#define STAGE_ENEMY_TUTORIAL_LAYOUT "tutorial.csv"
+#define STAGE_ENEMY_TUTORIAL_LAYOUT "data/tutorial.csv"
 
 void stage_enemy_load(Battleplan *battleplan) {
 

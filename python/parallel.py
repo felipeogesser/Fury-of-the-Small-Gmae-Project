@@ -31,7 +31,7 @@ from ppo import merge_batches
 from prioritized_pool import PrioritizedPool
 from runners import Actor, Learner
 
-LINKED = ("assets", ".venv", "python", "battlefield_formation_layout.ini", "inventory.json", "tutorial.csv", "tutorial.json")
+LINKED = ("assets", ".venv", "python", "data")
 
 
 class TrackedNorm(RunningNorm):

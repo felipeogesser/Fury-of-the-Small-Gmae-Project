@@ -68,7 +68,8 @@ if [ -d "$SAVES" ] && [ "$ASSUME_YES" != true ] && ask "Also delete your saved g
 problems=()
 
 say "removing the built game files"
-rm -f game game_debug ./*.o ./*.d windows/game_res.o
+rm -f game game_debug ./*.o ./*.d windows/*.o
+find src -type f \( -name '*.o' -o -name '*.d' \) -delete 2>/dev/null || true
 
 if [ "$REMOVE_VENV" = true ]; then
     say "removing $VENV"

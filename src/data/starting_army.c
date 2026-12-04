@@ -1,7 +1,7 @@
 #include "starting_army.h"
 
 static const StartingArmyFile files[STARTING_ARMY_COUNT] = {
-    [STARTING_ARMY_TRAINING] = {"inventory.json", 9}
+    [STARTING_ARMY_TRAINING] = {"data/inventory.json", 9}
 };
 
 StartingArmyFile starting_army_file(enum StartingArmy army) {

@@ -112,6 +112,7 @@ function Remove-BuiltFiles {
     $failed = @()
     $built = @(Get-ChildItem -LiteralPath $Root -File | Where-Object { $_.Name -in @('game.exe', 'game_debug.exe') -or $_.Extension -in @('.dll', '.o', '.d') })
     $built += @(Get-ChildItem -LiteralPath (Join-Path $Root 'windows') -File -Filter '*.o' -ErrorAction SilentlyContinue)
+    $built += @(Get-ChildItem -LiteralPath (Join-Path $Root 'src') -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in @('.o', '.d') })
     foreach ($file in $built) {
         try { Remove-Item -LiteralPath $file.FullName -Force } catch { $failed += $file.Name }
     }
