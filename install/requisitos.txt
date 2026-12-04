@@ -17,7 +17,7 @@ Computador
 - Placa de vídeo com OpenGL ou Direct3D
 
 
-Linux                                     rodar: ./install/install.sh
+Linux                                     rodar: bash install/install.sh
 -----
 Você precisa:
 - Ambiente gráfico (X11 ou Wayland)
@@ -60,7 +60,7 @@ Desinstalar
 Windows: dois cliques em install\uninstall.bat
          Apaga a pasta deps e os arquivos do jogo compilado.
 
-Linux:   ./install/uninstall.sh
+Linux:   bash install/uninstall.sh
          O install.sh anota quais pacotes do sistema ele instalou
          (install/install-record). O uninstall.sh remove só esses, e mantém os
          que outros programas do computador passaram a usar.

@@ -24,7 +24,7 @@ Resumo:
 | | Pronto para jogar (itch.io) | A partir do código |
 |---|---|---|
 | Windows | `FuryOfTheSmall-Setup.exe` | `install\install.bat` |
-| Linux | `FuryOfTheSmall-x86_64.AppImage` | `./install/install.sh` |
+| Linux | `FuryOfTheSmall-x86_64.AppImage` | `bash install/install.sh` |
 
 ## Dependências
 

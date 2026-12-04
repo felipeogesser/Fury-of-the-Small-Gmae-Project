@@ -16,7 +16,7 @@ done
 ask() {
     local question="$1" default="$2" answer
     if [ "$ASSUME_YES" = true ]; then [ "$default" = yes ]; return; fi
-    [ -t 0 ] || fail "no terminal to ask for confirmation. Run ./install/uninstall.sh --yes to uninstall without asking."
+    [ -t 0 ] || fail "no terminal to ask for confirmation. Run bash install/uninstall.sh --yes to uninstall without asking."
     if [ "$default" = yes ]; then read -r -p $'\n'"$question [Y/n] " answer; else read -r -p $'\n'"$question [y/N] " answer; fi
     case "${answer,,}" in
         "") [ "$default" = yes ] ;;
@@ -26,7 +26,7 @@ ask() {
 }
 
 if pgrep -x game >/dev/null 2>&1 && [ "$(readlink -f /proc/"$(pgrep -x game | head -1)"/exe 2>/dev/null)" = "$PWD/game" ]; then
-    fail "the game is running. Close it and run ./install/uninstall.sh again."
+    fail "the game is running. Close it and run bash install/uninstall.sh again."
 fi
 
 RECORDED_MANAGER="$(record_get manager)"
@@ -102,12 +102,12 @@ fi
 if [ "${#problems[@]}" -gt 0 ]; then
     printf '\n\033[0;33mFinished, but some things need your attention:\033[0m\n'
     printf '  - %s\n' "${problems[@]}"
-    printf '\nRun ./install/uninstall.sh again after fixing them; it remembers what is left.\n'
+    printf '\nRun bash install/uninstall.sh again after fixing them; it remembers what is left.\n'
     exit 1
 fi
 
 if [ -n "$(record_get packages)" ]; then
-    say "done. Kept $(record_get packages) because other software on this computer needs them. Run ./install/uninstall.sh again later to remove them once nothing needs them anymore."
+    say "done. Kept $(record_get packages) because other software on this computer needs them. Run bash install/uninstall.sh again later to remove them once nothing needs them anymore."
     exit 0
 fi
 rm -f "$RECORD"
