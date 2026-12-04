@@ -59,4 +59,10 @@ No Windows, o `install\install.bat` baixa uma cópia portátil de Python, compil
 - Música do menu e da batalha: feitas para o jogo
 - Efeitos sonoros: Pixabay (lolo_s, existentialtaco, Dragon Studio, freesound_community)
 - Fontes: DejaVu
-- Bibliotecas: SDL2, PyTorch, NumPy
+- Bibliotecas: SDL2, SDL2_ttf, SDL2_image, SDL2_mixer, FreeType, HarfBuzz, Python, PyTorch, NumPy
+
+Partes deste software são copyright (C) The FreeType Project (www.freetype.org). Todos os direitos reservados.
+
+## Licença
+
+O código, a rede treinada e a documentação estão sob a licença 0BSD (veja [LICENSE](LICENSE)): qualquer pessoa pode usar, copiar, modificar e distribuir, para qualquer fim, sem precisar pedir ou dar crédito. Os sprites, efeitos sonoros e fontes continuam com as licenças dos seus autores.
