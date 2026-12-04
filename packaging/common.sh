@@ -34,13 +34,13 @@ copy_source() {
 
 stage_game_data() {
     local source="$1" destination="$2"
-    for file in checkpoints/latest.pt checkpoints/flex_constants.json tutorial.csv tutorial.json inventory.json; do
+    for file in checkpoints/latest.pt checkpoints/flex_constants.json tutorial.csv tutorial.json inventory.json LICENSE; do
         [ -f "$source/$file" ] || fail "$file is missing"
     done
     mkdir -p "$destination/checkpoints" "$destination/python"
     cp -r "$source/assets" "$destination/"
     rm -f "$destination/assets/sounds/SwordBattle_BW.54354.wav" "$destination/assets/sounds/u_l5xum8z250-losing-horn-313723.mp3"
     cp "$source/checkpoints/latest.pt" "$source/checkpoints/flex_constants.json" "$destination/checkpoints/"
-    cp "$source/tutorial.csv" "$source/tutorial.json" "$source/inventory.json" "$destination/"
+    cp "$source/tutorial.csv" "$source/tutorial.json" "$source/inventory.json" "$source/LICENSE" "$destination/"
     cp "$source"/python/*.py "$destination/python/"
 }
