@@ -24,7 +24,7 @@ Resumo:
 | | Pronto para jogar (itch.io) | A partir do código |
 |---|---|---|
 | Windows | `FuryOfTheSmall-Setup.exe` | `install\install.bat` |
-| Linux | `FuryOfTheSmall-x86_64.AppImage` | `./install/install.sh` |
+| Linux | `FuryOfTheSmall-x86_64.AppImage` | `bash install/install.sh` |
 
 ## Dependências
 
@@ -44,7 +44,20 @@ No Windows, o `install\install.bat` baixa uma cópia portátil de Python, compil
 
 | Pasta | Conteúdo |
 |---|---|
-| raiz | código C do jogo e `Makefile` |
+| `src/core/` | início do jogo, loop principal, cenas, janela, memória e entrada |
+| `src/platform/` | o que muda entre Windows e Linux, e leitura de arquivos |
+| `src/ai/` | comunicação com a IA em Python |
+| `src/data/` | leitura de JSON e INI, tabelas de unidades e carregamento dos exércitos |
+| `src/simulation/` | soldados, batalhões, generais, combate, moral, cansaço e formações |
+| `src/battle/` | tela da batalha: campo, painel, controles, câmera e resultado |
+| `src/graphics/` | sprites, animações e cenário |
+| `src/battleplan/` | mesa de guerra, onde os generais são posicionados |
+| `src/campaign/` | campanha, mapa de fases, recompensas, inventário e jogos salvos |
+| `src/ui/` | menus, painéis, textos, som e configurações |
+| `src/tutorial/` | tutorial |
+| `src/unused/` | código antigo que não é compilado |
+| `data/` | exército inicial e dados do tutorial |
+| `Makefile` | compilação |
 | `python/` | IA que comanda os exércitos e o código de treinamento |
 | `checkpoints/` | rede neural treinada usada pelo jogo |
 | `assets/` | sprites, sons e fontes |

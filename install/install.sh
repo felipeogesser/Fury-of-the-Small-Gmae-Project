@@ -90,7 +90,7 @@ if [ -d "$VENV" ] && [ "$(record_get venv_created)" != 1 ]; then
 fi
 
 if [ "$ASSUME_YES" != true ]; then
-    [ -t 0 ] || fail "no terminal to ask for confirmation. Run ./install/install.sh --yes to install without asking."
+    [ -t 0 ] || fail "no terminal to ask for confirmation. Run bash install/install.sh --yes to install without asking."
     read -r -p $'\nContinue? [Y/n] ' answer
     case "${answer,,}" in
         ""|y|yes|s|sim) ;;
@@ -144,4 +144,4 @@ if grep -qi microsoft /proc/version 2>/dev/null && [ -z "${WAYLAND_DISPLAY:-}${D
 fi
 
 say "done. Start the game with: $PWD/game"
-printf '    To remove it: %s/install/uninstall.sh\n' "$PWD"
+printf '    To remove it: bash %s/install/uninstall.sh\n' "$PWD"

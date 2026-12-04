@@ -510,7 +510,7 @@ static void start_battle(void) {
     #undef OBJ_COUNT
 
     General *general = get_json_file_data(
-        "tutorial.json",
+        "data/tutorial.json",
         battleplan.enemy_board.general_count,
         "generals",
         sizeof_General,
