@@ -143,4 +143,5 @@ if grep -qi microsoft /proc/version 2>/dev/null && [ -z "${WAYLAND_DISPLAY:-}${D
     warn "WSL without a display detected; the game needs WSLg (Windows 11) to open a window"
 fi
 
-say "done. Start the game with: ./game    To remove it and everything this installed: ./install/uninstall.sh"
+say "done. Start the game with: $PWD/game"
+printf '    To remove it: %s/install/uninstall.sh\n' "$PWD"
