@@ -1,7 +1,7 @@
 Fury of the Small - requisitos para compilar a partir do código
 ================================================================
 
-Para só jogar, baixe a versão pronta no itch.io:
+Para só jogar, baixe a versão pronta em https://felikeka.itch.io/fury-of-the-small
   Windows: FuryOfTheSmall-Setup.exe
   Linux:   FuryOfTheSmall-x86_64.AppImage
 

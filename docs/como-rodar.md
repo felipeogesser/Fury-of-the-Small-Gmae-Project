@@ -4,7 +4,7 @@
 
 Precisa de 800 MB livres.
 
-1. Baixe `FuryOfTheSmall-Setup.exe` na página do jogo no itch.io.
+1. Baixe `FuryOfTheSmall-Setup.exe` em https://felikeka.itch.io/fury-of-the-small
 2. Dê dois cliques nele.
 3. Se aparecer "O Windows protegeu o computador": clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Siga o instalador. No fim, o jogo abre sozinho. Depois, abra pelo menu Iniciar.
@@ -15,7 +15,7 @@ Para remover: Configurações > Aplicativos > Fury of the Small > Desinstalar.
 
 Precisa de 400 MB livres.
 
-1. Baixe `FuryOfTheSmall-x86_64.AppImage` na página do jogo no itch.io.
+1. Baixe `FuryOfTheSmall-x86_64.AppImage` em https://felikeka.itch.io/fury-of-the-small
 2. No terminal, na pasta do download:
 
 ```
