@@ -21,14 +21,14 @@ O passo a passo para Windows e Linux, baixando do itch.io ou compilando o códig
 
 Resumo:
 
-| | Pronto para jogar (itch.io) | A partir do código |
+| | Pronto para jogar ([itch.io](https://felikeka.itch.io/fury-of-the-small)) | A partir do código |
 |---|---|---|
 | Windows | `FuryOfTheSmall-Setup.exe` | `install\install.bat` |
 | Linux | `FuryOfTheSmall-x86_64.AppImage` | `bash install/install.sh` |
 
 ## Dependências
 
-O jogo pronto do itch.io já vem com tudo.
+O jogo pronto do [itch.io](https://felikeka.itch.io/fury-of-the-small) já vem com tudo.
 
 Para compilar no Linux:
 
